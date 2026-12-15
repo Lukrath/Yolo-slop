@@ -20,7 +20,8 @@ const SKILL = {
 };
 const ULT = {
   storm: ['Hundred Strikes', 'Bolts rain around you for 6s'], beam: ['Long Light', 'A sweeping beam'], quake: ['Groundswell', 'One colossal blast'],
-  infuse: ['Second Wind', 'Attacks gain your element, speed and power for 10s'], vortex: ['Undertow', 'Drags foes into a grinding eye'], comet: ['Fallen Star', 'A comet lands on your target']
+  infuse: ['Second Wind', 'Attacks gain your element, speed and power for 10s'], vortex: ['Undertow', 'Drags foes into a grinding eye'], comet: ['Fallen Star', 'A comet lands on your target'],
+  thunder: ['Thunderhead', 'Three rods trap your foes, the sky goes dark, then the whole storm lands at once']
 };
 // name, epithet, element, weapon, skill, ult, hairstyle, skin, hair, coat, trim, extra
 const HEROES = [
@@ -38,7 +39,7 @@ const HEROES = [
   ['Agna Drift', 'Carves the ice doors', 'frost', 'great', 'ward', 'vortex', 'braid', '#eec0a0', '#d8784a', '#6f86a0', '#c8ecff', 'pads'],
   ['Jolt Okoro', 'Lamp district champion', 'spark', 'blade', 'dash', 'storm', 'spiky', '#6b432f', '#2a2030', '#5a3a9c', '#ffe04a', 'scarf'],
   ['Tamsin Wick', 'Lightning-rod mender', 'spark', 'spear', 'leap', 'beam', 'bun', '#f0c4a0', '#a8502f', '#4a4560', '#c08bff', 'goggles'],
-  ['Zuri Filament', 'Keeps a storm in a lamp', 'spark', 'staff', 'orbit', 'vortex', 'crown', '#7a4c34', '#4a2a20', '#1f3a4c', '#e8b23a', 'storm'],
+  ['Zuri Filament', 'Keeps a storm in a lamp', 'spark', 'staff', 'orbit', 'thunder', 'crown', '#7a4c34', '#4a2a20', '#1f3a4c', '#e8b23a', 'storm'],
   ['Bexley', 'Professional eavesdropper', 'spark', 'bow', 'totem', 'infuse', 'hat', '#e6b896', '#3a3a48', '#6a3f78', '#ffd25a', 'cape'],
   ['Fennimore', 'Talks to turnips', 'moss', 'staff', 'mend', 'vortex', 'hat', '#d8a078', '#c8803a', '#5a7a3a', '#f0d080', 'scarf'],
   ['Thistle', 'Hedge duellist', 'moss', 'spear', 'nova', 'infuse', 'pony', '#c48a60', '#b04a8c', '#3f6a48', '#d88ac0', 'cape'],
