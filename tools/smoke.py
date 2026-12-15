@@ -15,7 +15,7 @@ with sync_playwright() as p:
         pg.on('pageerror', lambda e: bad.append(str(e))); pg.on('response', lambda r: bad.append(f'{r.status} {r.url}') if r.status >= 400 and '127.0.0.1' in r.url else None)
         pg.goto(f'http://127.0.0.1:{srv.server_port}/{game}/'); pg.wait_for_function("window.__k && !document.querySelector('#go').hidden", timeout=90000)
         pg.evaluate('__k.G.manual = true'); (pg.tap if touch else pg.click)('#go'); pg.evaluate('__k.G.free = true'); pg.wait_for_timeout(1500)
-        s = pg.evaluate("""() => { const k = __k, z = k.P.pos.z; k.G.keys = { KeyW: 1 }; for (let i = 0; i < 90; i++) k.tick(1 / 60); const moved = z - k.P.pos.z; if (k.B) k.G.freeze = false; k.G.keys = {}; k.G.mouse = true; for (let i = 0; i < 180; i++) k.tick(1 / 60); k.G.mouse = false; k.skill?.(); for (let i = 0; i < 60; i++) k.tick(1 / 60); k.render(); return { moved, mode: k.G.mode } }""")
+        s = pg.evaluate("""() => { const k = __k, x = k.P.pos.x, z = k.P.pos.z; k.G.keys = { KeyW: 1 }; for (let i = 0; i < 90; i++) k.tick(1 / 60); const moved = Math.hypot(x - k.P.pos.x, z - k.P.pos.z); if (k.B) k.G.freeze = false; k.G.keys = {}; k.G.mouse = true; for (let i = 0; i < 180; i++) k.tick(1 / 60); k.G.mouse = false; k.skill?.(); for (let i = 0; i < 60; i++) k.tick(1 / 60); k.render(); return { moved, mode: k.G.mode } }""")
         if s['moved'] < 3: bad.append(f'hero did not walk at {w}x{h}: {s}')
         print(f'{w}x{h}', s); b.close()
 print('FAILED\n' + '\n'.join(bad) if bad else 'ok'); sys.exit(bool(bad))

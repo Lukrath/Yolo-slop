@@ -11,6 +11,10 @@ There is nothing to build: `index.html` is the front page and each game lives in
 
 First-person hide-and-run horror for teens and up. Open three wheels in a flooded pump station and get out while the Lank hunts you. You have no weapons, on purpose.
 
+## Clodhop
+
+A block-building sandbox on a floating island. Dig, build, bounce and fly, with no goals and nothing that can hurt you.
+
 ## Put it online with GitHub Pages
 Settings > Pages > Deploy from a branch > `main`, folder `/ (root)`.
 

@@ -7,7 +7,7 @@ This repository is public: no personal details, keys or private business content
 - `index.html` front page. Every game gets a card here with a `cover.jpg`.
 - `<game>/` one self-contained folder per game, using relative paths only.
 - `docs/FLOW.md` flowcharts of how work moves and how a hit resolves.
-- `tools/` smoke.py (errors), layout.py (phone overlaps), film.py (attack frames), voices.py (hero lines), hushwater_play.py (Hushwater's rules end to end), hunt.js (Hushwater difficulty).
+- `tools/` smoke.py (errors), layout.py (phone overlaps), film.py (attack frames), voices.py (hero lines), hushwater_play.py (Hushwater's rules end to end), clodhop_world.js (island, light, saves), clodhop_play.py (Clodhop in a browser, with touches), hunt.js (Hushwater difficulty).
 
 ## Status lives in a Google Sheet, not here
 Sheet "YOLO Slop status" in the Drive folder `yolo-slop`. Its ID is in the Claude project doc `claude/status-sheet.md`; never write the ID or an account name in this repository.
@@ -48,3 +48,12 @@ First-person horror. Loaded in this order: three.min.js, map.js, brain.js, world
 - `game.js` controls, rules, screens. Same `window.__k` test hooks, plus `G.freeze` to stop the Lank.
 - Difficulty target: hunt.js smart player escapes 45 to 65%, `dumb` player 20 to 35%. Re-run it after any change to brain.js, map.js or player speeds.
 - Save key: `hushwater-save-1` (best times, settings, and `habits`: which hiding places you favour; it checks those more).
+
+## Clodhop (`clodhop/`)
+Block sandbox for children: no goals, harm or monsters. Loaded in this order: three.min.js, world.js, art.js, sound.js, game.js.
+- `world.js` pure logic, runs in node: BLOCKS, terrain from a seed, light, chunk surfaces, `ray`, save packing. The island is 192 x 192 x 64, drawn in 16 x 16 columns. `set` relights only the 17 x 17 columns around a change.
+- Block numbers are saved: add new ones at the end only. Terrain recipe 1 must never change, because saves hold only the seed and the changes. For new terrain add a recipe 2. `tools/clodhop_world.js` guards this. No sin, pow or exp in terrain: every device must grow the same island.
+- `art.js` paints the tiles and holds the shaders. `sound.js` generates all sound.
+- `game.js` `apply(x, y, z, block, who)` is the only way blocks change in play. A second player's changes should go through it too.
+- Save keys: `clodhop-save-1` (settings and the list of islands) and `clodhop-isle-<id>` (one island each).
+- Next: two players by short code on the same Wi-Fi, then blocks that react (flowing water, falling sand, balloon blocks).
