@@ -57,8 +57,7 @@ Block sandbox for children: no goals, harm or monsters. Loaded in this order: th
 - `game.js` `apply(x, y, z, block, who)` is the only way blocks change in play. The friend's changes go through it too.
 - `net.js` two players. The host has the last word and echoes every change; the guest ignores echoes for cells it is still waiting on. Raise PROTO if the messages change. A copy changed alone (`solo`) is never overwritten: it is kept as "(mine)". `share` marks copies of the same island. Never add text, names or chat.
 - Save keys: `clodhop-save-1` (settings and the list of islands) and `clodhop-isle-<id>` (one island each).
-<<<<<<< HEAD
-- Next: two players by short code on the same Wi-Fi, then blocks that react (flowing water, falling sand, balloon blocks).
+- Next: blocks that react (flowing water, falling sand, balloon blocks).
 
 ## Rainbreaker (`rainbreaker/`)
 2D pixel-art action platformer, hard on purpose. Canvas 2D, loaded in this order: core.js, art.js, sound.js, game.js.
@@ -69,6 +68,3 @@ Block sandbox for children: no goals, harm or monsters. Loaded in this order: th
 - After changing movement or the stage: `node tools/rain_play.js route`. After touching `CUT` or the blade: `node tools/rain_play.js tech`; perfect dash cancels must out-damage mashing. After changing a boss: `mid` and `end`, for both heroes. Target for `end`: sharp 85% or more, sloppy 15 to 40%.
 - Test hooks: `window.__k` with `two: true` (2D), `tick()` is one step, `S` is the live state.
 - Save key: `rainbreaker-save-1` (best time and rank per hero, chosen hero, settings, whether the boss was reached).
-=======
-- Next: blocks that react (flowing water, falling sand, balloon blocks).
->>>>>>> f2cacd8 (Clodhop: two players on one island with a code, smaller block in hand)
