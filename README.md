@@ -1,0 +1,22 @@
+# YOLO Slop
+
+Browser games made for fun. First up:
+
+## Kitebound
+
+An original blocky action adventure that runs in the browser: 24 heroes, six elements, one kite.
+There is nothing to build: `index.html` is the front page and each game lives in its own folder.
+
+## Put it online with GitHub Pages
+Settings > Pages > Deploy from a branch > `main`, folder `/ (root)`.
+
+## Full screen on a phone
+Open the game (`/kitebound/`) in Safari, then Share > Add to Home Screen, with "Open as Web App" on. Start it from the icon.
+
+## Files in `kitebound/`
+- `world.js` terrain and sky
+- `data.js` heroes, elements, enemies
+- `anim.js` weapon moves and hitboxes
+- `game.js` controls, combat, quests
+- `voice.js`, `voice/` hero lines (AI-generated with Supertonic)
+- `three.min.js` 3D library, MIT license in `three-LICENSE.txt`
