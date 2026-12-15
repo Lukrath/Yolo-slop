@@ -37,7 +37,7 @@ const Lv = (() => {
   tower(195, 3, 42, 5); foe('gull', 193, 35); tower(206, 4, 42); foe('lobber', 208, 42); foe('gull', 203, 34); L.movers.push({ x0: 212, x1: 212, y0: 44, y1: 37, w: 3, per: 200 });
   tower(217, 19, 40); L.checks.push({ x: 219, y: 40 }); item('big', 221, 39);
   // The Drain: climb, the sea is coming up behind you
-  B(224, 0, 2, 35); B(234, 14, 2, 36); B(226, 31, 2, 1, 5); for (let y = 27; y < 29; y++) g[y * W + 226] = 22; for (let y = 35; y < 37; y++) g[y * W + 233] = 21; B(232, 25, 2, 1, 5); foe('bollard', 232, 25); for (let y = 20; y < 22; y++) g[y * W + 233] = 21; B(226, 19, 2, 1, 5); foe('gull', 230, 17);
+  B(224, 0, 2, 37); /* low enough to grab with a plain jump */ B(220, 31, 4, 2, 5); /* awning: the way is in, not up the outside */ B(234, 14, 2, 36); B(226, 31, 2, 1, 5); for (let y = 27; y < 29; y++) g[y * W + 226] = 22; for (let y = 35; y < 37; y++) g[y * W + 233] = 21; B(232, 25, 2, 1, 5); foe('bollard', 232, 25); for (let y = 20; y < 22; y++) g[y * W + 233] = 21; B(226, 19, 2, 1, 5); foe('gull', 230, 17);
   L.shaft = { x0: 226, x1: 234, floor: 40, top: 14 };
   // Rooftops
   tower(234, 11, 14); item('big', 237, 13); foe('skiver', 241, 14); foe('gull', 246, 6); L.crumbles.push({ x: 248, y: 13, w: 2 });
@@ -102,16 +102,18 @@ const Sim = (() => {
   function blade(S, q, dir) {
     const p = S.p; p.fb = q.fire ? 8 : Math.max(0, p.fb - 1); p.sb = q.pop ? 8 : Math.max(0, p.sb - 1); if (p.atk && ++p.atk.t >= CUT[p.atk.k].n) p.atk = null; const a = p.atk, c = a && CUT[a.k], on = p.ground || p.coy;
     if (p.sb && loose(p) && !(a && (a.k === 'rise' || a.k === 'dive'))) { if (on) { if (dir) p.f = dir; cancel(S); p.vy = -5.9; p.ground = false; p.coy = p.dash = 0; p.rise = false; p.mov = -1; swing(S, 'rise'); } else if ((!p.wall || !dir) && !p.spent) { cancel(S); p.air = p.kick = 0; p.fast = false; swing(S, 'dive'); } }
-    else if (p.fb && (!a || a.t >= c.link)) { if (on) { if (dir) p.f = dir; if (p.dash && dir) swing(S, 'dash'); else { p.dash = 0; swing(S, a && a.k === 'c1' ? 'c2' : a && a.k === 'c2' ? 'c3' : 'c1'); } } else swing(S, p.slide0 ? 'wall' : 'air'); }
+    if (q.pop && p.spent && !on) { p.sb = 0; ev(S, 'spent', p.x, p.y); }
+    if (p.atk !== a) return;
+    if (p.fb && (!a || a.t >= c.link)) { if (on) { if (dir) p.f = dir; if (p.dash && dir) swing(S, 'dash'); else { p.dash = 0; swing(S, a && a.k === 'c1' ? 'c2' : a && a.k === 'c2' ? 'c3' : 'c1'); } } else swing(S, p.slide0 ? 'wall' : 'air'); }
   }
   function cut(S) {
     const p = S.p, a = p.atk; if (!a) return; const c = CUT[a.k]; if (a.t < c.a || a.t > c.b) return; const f = a.k === 'wall' ? -p.f : p.f, x0 = p.x + (f > 0 ? c.box[0] : -c.box[1]), x1 = p.x + (f > 0 ? c.box[1] : -c.box[0]), y0 = p.y + c.box[2], y1 = p.y + c.box[3];
     for (const e of S.foes) { const d = FOE[e.k]; if (!e.on || e.gone || a.hit.includes(e.i) || e.x + d.w < x0 || e.x - d.w > x1 || e.y < y0 || e.y - d.h > y1) continue; if (e.boss && e.iv) continue; a.hit.push(e.i); const hx = clamp(p.x + f * 26, e.x - d.w, e.x + d.w), hy = clamp(p.y - (a.k === 'dive' ? 0 : 16), e.y - d.h, e.y), ok = strike(S, e, c.dmg, hx, hy, c.heavy, true); if (ok) { S.stop = Math.max(S.stop, c.heavy ? 5 : 3); e.stun = e.boss ? 0 : 12; ev(S, 'gash', hx, hy, { f, c: a.k }); }
       // a shut shell throws you off, with no safe frames and no second dive until you land
       if (a.k === 'dive' && e.boss && !ok) { const s = p.x < e.x ? -1 : 1; p.atk = null; p.vy = -3.2; p.vx = s * 2.9; p.kick = 18; p.f = -s; p.fast = false; p.spent = true; S.stop = Math.max(S.stop, 4); ev(S, 'clang', p.x, p.y, { f: s }); break; }
-      // bosses put up with one bounce. From the second without landing, they shock whatever is above them
+      // two bounces on a boss, then the dive is spent until you land, and the boss shocks the space above it
       if (a.k === 'dive' && e.boss) { p.streak = (p.streak || 0) + 1; if (p.streak >= 2 && !e.buck && !['dizzy', 'stun', 'rest'].includes(e.st)) { e.buck = BUCK.n; ev(S, 'bristle', e.x, e.y - d.h); } }
-      if (a.k === 'dive') { p.vy = -4.7; p.atk = null; p.airUsed = false; p.bounce = 6; p.inv = Math.max(p.inv, 12); break; } }
+      if (a.k === 'dive') { p.vy = -4.7; p.atk = null; p.airUsed = false; p.bounce = 6; p.inv = Math.max(p.inv, e.boss ? 5 : 12); if (e.boss && p.streak >= 2) p.spent = true; break; } }
     for (const s of S.shots) if (!s.own && !s.solid && s.x + s.r > x0 && s.x - s.r < x1 && s.y + s.r > y0 && s.y - s.r < y1) { s.life = 0; if (s.k === 'claw' && S.boss) S.boss.off = false; ev(S, 'clip', s.x, s.y); S.stop = Math.max(S.stop, 2); }
   }
   function hero(S, I) {
