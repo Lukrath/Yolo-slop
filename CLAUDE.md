@@ -6,7 +6,12 @@ This repository is public: no personal details, keys or private business content
 ## Layout
 - `index.html` front page. Every game gets a card here with a `cover.jpg`.
 - `<game>/` one self-contained folder per game, using relative paths only.
-- `tools/smoke.py` loads a game in a real browser and fails on errors. Run it before every push.
+- `STATUS.md` what is done, unchecked and next. Read it first; keep it current.
+- `docs/FLOW.md` flowcharts of how work moves and how a hit resolves.
+- `tools/` smoke.py (errors), layout.py (phone overlaps), film.py (attack frames), voices.py (hero lines).
+
+## Skills (`.claude/skills/`)
+Use the matching one without being asked: `new-game`, `feel`, `voices`, `ship`, `handoff`.
 
 ## House rules
 - Every game is original: own name, characters, world, art, music and lines. Other games can inspire a mechanic or a feeling, nothing more.
@@ -28,6 +33,3 @@ Plain scripts sharing globals, loaded in this order: three.min.js (r160), world.
 - `voice.js` + `voice/vNN.mp3` clip times and lines. Clip order: arrive, skill, skill, ultimate, hurt, down, then 3 shouts.
 - `game.js` input, combat, quests, HUD. `window.__k` exposes state, `tick(dt)` and `render()` for tests; set `__k.G.manual = true` to step time by hand.
 - Save key: `kitebound-save-1`. Heroes are saved by position in HEROES, so only add new ones at the end.
-
-## Ideas not done yet
-Signature finishers per hero, a second boss, easy mode for younger players, more islands.
