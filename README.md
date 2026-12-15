@@ -13,6 +13,9 @@ Settings > Pages > Deploy from a branch > `main`, folder `/ (root)`.
 ## Full screen on a phone
 Open the game (`/kitebound/`) in Safari, then Share > Add to Home Screen, with "Open as Web App" on. Start it from the icon.
 
+## Working on it
+Notes for AI helpers are in `CLAUDE.md`. Run `python3 tools/smoke.py` before pushing.
+
 ## Files in `kitebound/`
 - `world.js` terrain and sky
 - `data.js` heroes, elements, enemies
