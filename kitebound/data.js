@@ -12,10 +12,10 @@ const REACT = {
 const reactKey = (a, b) => [a, b].sort().join('+');
 const WPN = { // reach used for picking a target; the real hitbox is the weapon itself, see anim.js
   blade: { n: 'Sword', r: 7 }, great: { n: 'Greatsword', r: 7 }, hammer: { n: 'Hammer', r: 7 }, spear: { n: 'Spear', r: 8 },
-  bow: { n: 'Bow', r: 30, shot: 42 }, staff: { n: 'Staff', r: 18, shot: 22, el: 1 }
+  bow: { n: 'Bow', r: 30, shot: 42 }, staff: { n: 'Staff', r: 18, shot: 22, el: 1 }, claw: { n: 'Claws and tail', r: 10, el: 1, leap: 5.5 }
 };
 const SKILL = {
-  dash: ['Rushline', 'Streak forward, cutting everything on the way', 6], nova: ['Ringbreak', 'Burst around you', 7], totem: ['Lantern Post', 'Plant a post that pulses for 8s', 11], volley: ['Scattershot', 'Five homing bolts', 7],
+  dash: ['Rushline', 'Streak forward, cutting everything on the way', 6], nova: ['Ringbreak', 'Burst around you', 7], totem: ['Lantern Post', 'Plant a post that pulses for 8s', 11], volley: ['Scattershot', 'Five homing bolts', 7], breath: ['Dragon Breath', 'Breathe a wave of fire that keeps burning', 8],
   leap: ['Skyfall', 'Leap up and slam down', 8], ward: ['Bulwark', 'Damaging pulse and a shield', 11], mend: ['Wellspring', 'Healing ring that also strikes', 13], orbit: ['Whirligig', 'Three blades circle you for 7s', 10]
 };
 const ULT = {
@@ -27,7 +27,7 @@ const ULT = {
 const HEROES = [
   ['Cindra Vale', 'Chimney runner', 'ember', 'blade', 'dash', 'infuse', 'pony', '#e8b48c', '#8c2f2a', '#3a3440', '#ff7a3d', 'scarf'],
   ['Brannoch', 'Retired bellfounder', 'ember', 'hammer', 'leap', 'quake', 'bald', '#b87a54', '#d9d2c4', '#7a3b2a', '#e0a04a', 'beard'],
-  ['Sooty Pell', 'Half dragon, all fireworks', 'ember', 'bow', 'volley', 'comet', 'long', '#e8b08a', '#2d2a33', '#a8322c', '#ffc24a', 'dragon'],
+  ['Sooty Pell', 'Half dragon, all fireworks', 'ember', 'claw', 'breath', 'comet', 'long', '#e8b08a', '#2d2a33', '#a8322c', '#ffc24a', 'dragon'],
   ['Maribel Ash', 'Night-shift baker', 'ember', 'staff', 'totem', 'storm', 'bun', '#8a5a3e', '#3a2320', '#f1e4d0', '#d8503a', 'skirt'],
   ['Nerith', 'Pearl diver', 'tide', 'spear', 'orbit', 'vortex', 'long', '#c98f66', '#1f5f78', '#1f7f9c', '#f3ead2', 'skirt'],
   ['Captain Dov', 'Ferry with no river', 'tide', 'great', 'ward', 'quake', 'hat', '#e0a883', '#6b6f78', '#28406e', '#e8c04a', 'beard'],
@@ -111,6 +111,7 @@ function makeHero(h) {
   }
   for (const [s, k] of [[-1, 'armR'], [1, 'armL']]) { const a = j[k] = joint(hip, s * .34, .52, 0); bx(a, .17, .32, .2, 0, -.12, 0, h.coat); bx(a, .15, .24, .17, 0, -.4, 0, h.skin); bx(a, .19, .07, .21, 0, -.27, 0, h.trim); if (X === 'pads') bx(a, .3, .18, .32, s * .04, .06, 0, h.trim); if (h.name && E === 'spark') for (let i = 0; i < 3; i++) bx(a, .25, .09, .3, s * .06, .04 - i * .1, 0, i % 2 ? '#2c2440' : ec[2]); if (h.name && E === 'frost') bx(a, .23, .1, .25, 0, -.28, 0, '#f4f0e8'); }
   for (const [s, k] of [[-1, 'legR'], [1, 'legL']]) { const l = j[k] = joint(hip, s * .13, .02, 0); bx(l, .2, .4, .23, 0, -.2, 0, dk); bx(l, .22, .3, .27, 0, -.54, .02, shade(h.coat, .4)); }
+  if (h.wpn === 'claw') for (const a of [j.armR, j.armL]) { bx(a, .23, .26, .26, 0, -.42, 0, shade(h.coat, .8)); bx(a, .26, .08, .29, 0, -.3, 0, h.trim); for (let i = -1; i < 2; i++) { bx(a, .07, .2, .08, i * .085, -.62, .03, '#f0dcb0'); bx(a, .05, .16, .06, i * .085, -.77, .05, '#ff9a34', 0, .7); } }
   j.wpn = makeWeapon(hip, h); restPose(j, h.wpn);
   const k = j.kite = joint(root, 0, 2.15, -.1), kc = EL[h.el].c; k.visible = false; // diamond paper kite
   for (const s of [-1, 1]) { const w = bx(k, 1.5, .05, 1, s * .78, .02, 0, kc); w.rotation.z = -s * .22; const w2 = bx(k, .9, .05, .5, s * .5, .1, -.7, h.trim); w2.rotation.z = -s * .2; bx(k, .04, .9, .04, s * .3, -.42, .1, '#f4efe0').rotation.z = s * .12; }

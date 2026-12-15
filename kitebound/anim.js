@@ -5,7 +5,7 @@
 // pitch 0 = level, 1.57 = straight up, above that = back over the head.
 // key: [time 0..1, yaw, pitch, reach, body twist, lean, step forward, hop]
 // a..b is the part of the move where the weapon is live. roll turns the edge into the cut.
-const REACH = { blade: 1.5, great: 2.3, spear: 2, hammer: 1.75, staff: 1.3, bow: .6 };
+const REACH = { blade: 1.5, great: 2.3, spear: 2, hammer: 1.75, staff: 1.3, bow: .6, claw: 1.2 };
 const MOVES = {
   blade: [
     { n: 'forehand cut', t: .38, m: .85, a: .22, b: .52, roll: 0, k: [[.22, -2, .45, .5, -.6, 0, -.05, 0], [.52, 1.7, -.1, .58, .6, .15, .14, 0], [1, 1.9, -.2, .45, .35, .06, .05, 0]] },
@@ -30,20 +30,26 @@ const MOVES = {
     { n: 'flick', t: .48, m: .75, shot: .46, roll: 0, two: -.35, k: [[.3, -.5, 2, .42, -.5, -.12, -.05, .03], [.46, .1, .3, .64, .25, .22, .12, 0], [.62, .1, .25, .62, .25, .2, .12, 0], [1, 0, 1, .4, 0, 0, 0, 0]] },
     { n: 'side wave', t: .48, m: .8, shot: .46, roll: 0, two: -.35, k: [[.3, 1.7, .8, .44, .6, 0, 0, .02], [.46, 0, .25, .62, -.15, .18, .1, 0], [.62, -.3, .25, .6, -.2, .16, .1, 0], [1, -.2, 1, .4, 0, 0, 0, 0]] },
     { n: 'twirl', t: .76, m: 1.25, shot: .64, roll: 0, two: -.35, last: 1, k: [[.14, -.6, 1, .5, -.2, -.05, 0, .05], [.5, 5.9, .95, .62, -.3, -.1, -.06, .12], [.64, 6.2832, .12, .74, .2, .24, .2, 0], [.8, 6.2832, .1, .72, .2, .22, .2, 0], [1, 6.2832, 1, .4, 0, 0, 0, 0]] }],
+  // left = the left hand leads, both = both hands, tail = the tail is the weapon and points backwards, len = its own reach
+  claw: [
+    { n: 'right rake', t: .36, m: .8, a: .2, b: .5, roll: 0, k: [[.2, -1.7, .75, .4, -.7, -.04, -.05, .02], [.5, 1.2, -.45, .52, .6, .28, .22, -.06], [1, 1.3, -.5, .4, .3, .14, .08, 0]] },
+    { n: 'left rake', t: .35, m: .85, a: .2, b: .5, roll: 0, left: 1, k: [[.2, 1.7, .75, .4, .7, .04, 0, .02], [.5, -1.2, -.45, .52, -.6, .28, .24, -.06], [1, -1.3, -.5, .4, -.3, .14, .08, 0]] },
+    { n: 'tail whip', t: .62, m: 1.35, a: .22, b: .66, roll: 0, spin: 1, tail: 1, len: 2.3, k: [[.22, 3.1416, -.1, .2, -.8, .1, -.05, -.1], [.66, 3.1416, -.06, .2, 5.6, .12, .14, .1], [1, 3.1416, -.1, .2, 6.2832, .04, 0, 0]] },
+    { n: 'pounce', t: .66, m: 1.7, a: .34, b: .56, roll: 0, both: 1, last: 1, k: [[.34, 0, 1.9, .5, 0, -.25, -.1, .2], [.56, 0, -.4, .62, 0, .45, .35, -.1], [1, 0, -.4, .4, 0, .1, .1, 0]] }],
   bow: [
     { n: 'quick shot', t: .46, m: .85, shot: .52, draw: .5 }, { n: 'quick shot', t: .44, m: .9, shot: .52, draw: .5 }, { n: 'full draw', t: .78, m: 1.6, shot: .66, draw: .66, last: 1 }]
 };
 // Signature finishers: these heroes, by number in HEROES, end their combo with a move of their own.
 // sig names the effect in game.js, charge is when the build-up peaks, shot is when it lands or leaves.
 const SIG = {
-  2: { n: 'Parade Dragon', d: 'A firework dragon chases your target and bursts', sig: 'drake', t: .96, m: 1.9, charge: .3, shot: .56, draw: .7, last: 1 },
+  2: { n: 'Parade Dragon', d: 'A firework dragon chases your target and bursts', sig: 'drake', t: .96, m: 1.9, charge: .3, shot: .56, roll: 0, both: 1, last: 1, k: [[.28, 0, 1.1, .3, 0, -.28, -.16, .02], [.46, 0, 1.2, .24, 0, -.38, -.22, -.04], [.56, 0, 0, .62, 0, .36, .42, -.08], [.8, 0, -.04, .6, 0, .34, .4, -.08], [1, 0, -.5, .35, 0, .05, .05, 0]] },
   14: { n: 'One Bright Moment', d: 'A single bolt splits the ground ahead', sig: 'verdict', t: 1, m: 2.1, charge: .32, shot: .54, roll: 0, two: -.35, last: 1, k: [[.2, -.1, 1.5, .55, -.1, -.04, 0, .03], [.32, 0, 1.57, .74, 0, -.1, -.02, .1], [.46, 0, 1.75, .72, 0, -.14, -.04, .12], [.54, 0, -.12, .78, 0, .36, .3, -.1], [.8, 0, -.14, .76, 0, .36, .3, -.1], [1, 0, 1, .4, 0, 0, 0, 0]] }
 };
 const COMBO = {}, movesOf = h => COMBO[h.id] || (COMBO[h.id] = SIG[h.id] ? [...MOVES[h.wpn].slice(0, -1), SIG[h.id]] : MOVES[h.wpn]);
 // how each weapon is carried: grip, yaw, pitch, roll, which hand
 const REST = {
   blade: { g: [-.44, .06, .12], y: -.12, p: -.42, r: 1.57 }, great: { g: [-.3, .34, .3], y: .25, p: 2.45, r: 1.57 }, hammer: { g: [-.3, .32, .3], y: .25, p: 2.4, r: 0 },
-  spear: { g: [-.46, .2, .14], y: -.1, p: 1.2, r: 0 }, staff: { g: [-.46, .22, .22], y: -.1, p: 1.42, r: 0 }, bow: { g: [.46, .02, .16], y: .25, p: -.5, r: 0 }
+  spear: { g: [-.46, .2, .14], y: -.1, p: 1.2, r: 0 }, staff: { g: [-.46, .22, .22], y: -.1, p: 1.42, r: 0 }, bow: { g: [.46, .02, .16], y: .25, p: -.5, r: 0 }, claw: { g: [-.44, .06, .16], y: -.1, p: -.7, r: 0 }
 };
 const SH_R = new T.Vector3(-.34, .52, 0), SH_L = new T.Vector3(.34, .52, 0), DOWN = new T.Vector3(0, -1, 0), aV = new T.Vector3(), aW = new T.Vector3(), aE = new T.Euler(0, 0, 0, 'YXZ'), aQ = new T.Quaternion(), aM = new T.Matrix4();
 const dirOf = (y, p, o) => o.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p));
@@ -53,7 +59,7 @@ function sampleMove(mv, k, out) {
   const A = K[i], B = K[Math.min(i + 1, K.length - 1)], f = B === A || k <= A[0] ? 0 : ss(A[0], B[0], k), v = j => A[j] + (B[j] - A[j]) * f;
   out.yaw = v(1); out.pitch = v(2); out.twist = v(4); out.lean = v(5); out.step = v(6); out.hop = v(7); const r = v(3);
   if (mv.th) { dirOf(out.yaw, out.pitch, aV); out.g.set(-.2, .34, .08).addScaledVector(aV, r); } else { dirOf(out.yaw * (Math.abs(out.yaw) > 3 ? 1 : .8), out.pitch * .7, aV); out.g.set(-.1, .42, .08).addScaledVector(aV, r); }
-  out.roll = mv.roll; return out;
+  if (mv.left) out.g.x += .2; if (mv.both) out.g.x += .1; if (mv.tail) out.g.y -= .34; out.roll = mv.roll; return out;
 }
 const newPose = () => ({ g: new T.Vector3(), yaw: 0, pitch: 0, roll: 0, twist: 0, lean: 0, step: 0, hop: 0 });
 // world position of a point s metres along the weapon
