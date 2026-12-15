@@ -7,7 +7,7 @@ This repository is public: no personal details, keys or private business content
 - `index.html` front page. Every game gets a card here with a `cover.jpg`.
 - `<game>/` one self-contained folder per game, using relative paths only.
 - `docs/FLOW.md` flowcharts of how work moves and how a hit resolves.
-- `tools/` smoke.py (errors), layout.py (phone overlaps), film.py (attack frames), voices.py (hero lines), hushwater_play.py (Hushwater's rules end to end), clodhop_world.js (island, light, saves), clodhop_play.py (Clodhop in a browser, with touches), hunt.js (Hushwater difficulty).
+- `tools/` smoke.py (errors), layout.py (phone overlaps), film.py (attack frames), voices.py (hero lines), hushwater_play.py (Hushwater's rules end to end), clodhop_world.js (island, light, saves), clodhop_play.py (Clodhop in a browser, with touches), hunt.js (Hushwater difficulty), rain_play.js (Rainbreaker's jumps, cancels and boss difficulty), rain_screens.py (its screens by touch), rain_film.py (its pose sheets), rain_cover.py (its cover and icons).
 
 ## Status lives in a Google Sheet, not here
 Sheet "YOLO Slop status" in the Drive folder `yolo-slop`. Its ID is in the Claude project doc `claude/status-sheet.md`; never write the ID or an account name in this repository.
@@ -57,3 +57,13 @@ Block sandbox for children: no goals, harm or monsters. Loaded in this order: th
 - `game.js` `apply(x, y, z, block, who)` is the only way blocks change in play. A second player's changes should go through it too.
 - Save keys: `clodhop-save-1` (settings and the list of islands) and `clodhop-isle-<id>` (one island each).
 - Next: two players by short code on the same Wi-Fi, then blocks that react (flowing water, falling sand, balloon blocks).
+
+## Rainbreaker (`rainbreaker/`)
+2D pixel-art action platformer, hard on purpose. Canvas 2D, loaded in this order: core.js, art.js, sound.js, game.js.
+- `core.js` all rules at a fixed 60 steps a second. Pure logic: `Sim.fresh({who, check, ribs, midDone})`, `Sim.step(S, input)`. `TUNE` is movement, `Lv` builds the stage from 16 px tiles, `AI` holds foes and both bosses. What happened each step is listed in `S.ev`; game.js turns that into sound and effects.
+- Heroes: `pim` (charge shot, Pop sends shots back and fills the charge) and `ketch` (blade). Both move identically, so one route proof covers both.
+- `CUT` is the one description of every Ketch swing: live frames, cancel point, reach and arc drive the pose, the smear and the hit. A dash, jump or rising cut may cancel from frame a+1; landing cancels air cuts. Presses are buffered, so early ones wait for the hit. Slash while dashing with a direction held slides; with none held it plants.
+- `art.js` draws every sprite in code and remembers it. `sound.js` makes all sound and both tunes.
+- After changing movement or the stage: `node tools/rain_play.js route`. After touching `CUT` or the blade: `node tools/rain_play.js tech`; perfect dash cancels must out-damage mashing. After changing a boss: `mid` and `end`, for both heroes. Target for `end`: sharp 85% or more, sloppy 15 to 40%.
+- Test hooks: `window.__k` with `two: true` (2D), `tick()` is one step, `S` is the live state.
+- Save key: `rainbreaker-save-1` (best time and rank per hero, chosen hero, settings, whether the boss was reached).

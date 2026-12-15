@@ -15,6 +15,10 @@ First-person hide-and-run horror for teens and up. Open three wheels in a floode
 
 A block-building sandbox on a floating island. Dig, build, bounce and fly, with no goals and nothing that can hurt you.
 
+## Rainbreaker
+
+A hard 2D pixel-art action platformer with two heroes. Pim charges and shoots a lightning umbrella and knocks shots back. Ketch fights up close with a blade and can cancel swings into dashes and jumps. Everything on screen and every sound is made by code.
+
 ## Put it online with GitHub Pages
 Settings > Pages > Deploy from a branch > `main`, folder `/ (root)`.
 
