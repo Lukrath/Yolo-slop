@@ -35,6 +35,7 @@ Plain scripts sharing globals, loaded in this order: three.min.js (r160), world.
 - `world.js` seeded terrain, scenery, sky. `surf(x, z, y)` is the height you stand on or bump into.
 - `data.js` EL, REACT, SKILL, ULT, HEROES, FOE, and the block rigs. ELOOK holds each element's palette and particle motion.
 - `anim.js` MOVES: keyframes as [time, yaw, pitch, reach, twist, lean, step, hop]; a..b is when the weapon is live.
+- `SIG` in anim.js gives a hero, by number, their own last combo move; `SIGS` in game.js holds what it does. `movesOf(hero)` returns the full combo. Keep average damage close to the hero's weapon.
 - `voice.js` + `voice/vNN.mp3` clip times and lines. Clip order: arrive, skill, skill, ultimate, hurt, down, then 3 shouts.
 - `game.js` input, combat, quests, HUD. `window.__k` exposes state, `tick(dt)` and `render()` for tests; set `__k.G.manual = true` to step time by hand.
 - Save key: `kitebound-save-1`. Heroes are saved by position in HEROES, so only add new ones at the end.

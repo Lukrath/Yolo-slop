@@ -33,6 +33,13 @@ const MOVES = {
   bow: [
     { n: 'quick shot', t: .46, m: .85, shot: .52, draw: .5 }, { n: 'quick shot', t: .44, m: .9, shot: .52, draw: .5 }, { n: 'full draw', t: .78, m: 1.6, shot: .66, draw: .66, last: 1 }]
 };
+// Signature finishers: these heroes, by number in HEROES, end their combo with a move of their own.
+// sig names the effect in game.js, charge is when the build-up peaks, shot is when it lands or leaves.
+const SIG = {
+  2: { n: 'Parade Dragon', d: 'A firework dragon chases your target and bursts', sig: 'drake', t: .96, m: 1.9, charge: .3, shot: .56, draw: .7, last: 1 },
+  14: { n: 'One Bright Moment', d: 'A single bolt splits the ground ahead', sig: 'verdict', t: 1, m: 2.1, charge: .32, shot: .54, roll: 0, two: -.35, last: 1, k: [[.2, -.1, 1.5, .55, -.1, -.04, 0, .03], [.32, 0, 1.57, .74, 0, -.1, -.02, .1], [.46, 0, 1.75, .72, 0, -.14, -.04, .12], [.54, 0, -.12, .78, 0, .36, .3, -.1], [.8, 0, -.14, .76, 0, .36, .3, -.1], [1, 0, 1, .4, 0, 0, 0, 0]] }
+};
+const COMBO = {}, movesOf = h => COMBO[h.id] || (COMBO[h.id] = SIG[h.id] ? [...MOVES[h.wpn].slice(0, -1), SIG[h.id]] : MOVES[h.wpn]);
 // how each weapon is carried: grip, yaw, pitch, roll, which hand
 const REST = {
   blade: { g: [-.44, .06, .12], y: -.12, p: -.42, r: 1.57 }, great: { g: [-.3, .34, .3], y: .25, p: 2.45, r: 1.57 }, hammer: { g: [-.3, .32, .3], y: .25, p: 2.4, r: 0 },

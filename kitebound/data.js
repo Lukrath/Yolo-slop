@@ -26,7 +26,7 @@ const ULT = {
 const HEROES = [
   ['Cindra Vale', 'Chimney runner', 'ember', 'blade', 'dash', 'infuse', 'pony', '#e8b48c', '#8c2f2a', '#3a3440', '#ff7a3d', 'scarf'],
   ['Brannoch', 'Retired bellfounder', 'ember', 'hammer', 'leap', 'quake', 'bald', '#b87a54', '#d9d2c4', '#7a3b2a', '#e0a04a', 'beard'],
-  ['Sooty Pell', 'Firework tester', 'ember', 'bow', 'volley', 'comet', 'spiky', '#f0c8a4', '#2d2a33', '#d8503a', '#ffd25a', 'goggles'],
+  ['Sooty Pell', 'Half dragon, all fireworks', 'ember', 'bow', 'volley', 'comet', 'long', '#e8b08a', '#2d2a33', '#a8322c', '#ffc24a', 'dragon'],
   ['Maribel Ash', 'Night-shift baker', 'ember', 'staff', 'totem', 'storm', 'bun', '#8a5a3e', '#3a2320', '#f1e4d0', '#d8503a', 'skirt'],
   ['Nerith', 'Pearl diver', 'tide', 'spear', 'orbit', 'vortex', 'long', '#c98f66', '#1f5f78', '#1f7f9c', '#f3ead2', 'skirt'],
   ['Captain Dov', 'Ferry with no river', 'tide', 'great', 'ward', 'quake', 'hat', '#e0a883', '#6b6f78', '#28406e', '#e8c04a', 'beard'],
@@ -38,7 +38,7 @@ const HEROES = [
   ['Agna Drift', 'Carves the ice doors', 'frost', 'great', 'ward', 'vortex', 'braid', '#eec0a0', '#d8784a', '#6f86a0', '#c8ecff', 'pads'],
   ['Jolt Okoro', 'Lamp district champion', 'spark', 'blade', 'dash', 'storm', 'spiky', '#6b432f', '#2a2030', '#5a3a9c', '#ffe04a', 'scarf'],
   ['Tamsin Wick', 'Lightning-rod mender', 'spark', 'spear', 'leap', 'beam', 'bun', '#f0c4a0', '#a8502f', '#4a4560', '#c08bff', 'goggles'],
-  ['Zuri Filament', 'Grows bulbs in jars', 'spark', 'staff', 'orbit', 'vortex', 'twin', '#7a4c34', '#4a2f78', '#efe6ff', '#8a5ad8', 'skirt'],
+  ['Zuri Filament', 'Keeps a storm in a lamp', 'spark', 'staff', 'orbit', 'vortex', 'crown', '#7a4c34', '#4a2a20', '#1f3a4c', '#e8b23a', 'storm'],
   ['Bexley', 'Professional eavesdropper', 'spark', 'bow', 'totem', 'infuse', 'hat', '#e6b896', '#3a3a48', '#6a3f78', '#ffd25a', 'cape'],
   ['Fennimore', 'Talks to turnips', 'moss', 'staff', 'mend', 'vortex', 'hat', '#d8a078', '#c8803a', '#5a7a3a', '#f0d080', 'scarf'],
   ['Thistle', 'Hedge duellist', 'moss', 'spear', 'nova', 'infuse', 'pony', '#c48a60', '#b04a8c', '#3f6a48', '#d88ac0', 'cape'],
@@ -82,7 +82,18 @@ function makeHero(h) {
   if (hs === 'braid') { H(.14, .6, .12, .2, 0, -.26); bx(hd, .18, .07, .16, .2, -.26, -.26, h.trim); H(.5, .09, .08, 0, .5, .22); }
   if (hs === 'hat') { bx(hd, .95, .07, .95, 0, .58, 0, h.trim); bx(hd, .5, .26, .5, 0, .72, 0, shade(h.trim, .85)); bx(hd, .53, .08, .53, 0, .64, 0, dk); }
   if (hs === 'hood') { bx(hd, .6, .2, .58, 0, .54, -.02, dk); bx(hd, .62, .6, .16, 0, .26, -.24, dk); bx(hd, .09, .55, .46, -.3, .28, -.04, dk); bx(hd, .09, .55, .46, .3, .28, -.04, dk); }
+  if (hs === 'crown') { H(.66, .42, .56, 0, .7, -.12); H(.5, .16, .42, 0, .96, -.12); H(.16, .36, .42, -.36, .7, -.12); H(.16, .36, .42, .36, .7, -.12); H(.58, .34, .12, 0, .72, -.42); bx(hd, .12, .4, .05, .17, .74, .165, '#f6ecd0'); bx(hd, .6, .09, .56, 0, .5, 0, h.trim); for (const s of [-1, 1]) { const q = bx(hd, .06, .4, .06, s * .3, .68, .2, h.trim); q.rotation.z = -s * .3; } bx(hd, .14, .14, .07, 0, .52, .27, '#fff6c8', 0, .8); } // big rounded puff, brass band with two rods and a small lamp
   const X = h.extra;
+  if (X === 'storm') { // long panelled coat and a lantern collar
+    for (const s of [-1, 1]) { const q = bx(hip, .24, .62, .07, s * .2, -.24, -.17, h.coat); q.rotation.x = .12; bx(hip, .26, .06, .08, s * .2, -.53, -.21, h.trim); const c = bx(hip, .2, .26, .34, s * .27, .62, -.04, h.trim); c.rotation.z = -s * .35; }
+    j.cape = joint(hip, 0, .5, -.19); bx(j.cape, .34, .95, .05, 0, -.46, -.02, '#f4f1e6'); bx(j.cape, .36, .08, .06, 0, -.92, -.02, h.trim); }
+  if (X === 'dragon') { // horns, wings and a tail, and the test goggles pushed up out of the way
+    const horn = '#f0dcb0', sc = shade(h.coat, .8), fire = '#ff9a34';
+    for (const s of [-1, 1]) { const a = joint(hd, s * .2, .56, .02); a.rotation.set(-.55, 0, -s * .4); bx(a, .13, .26, .13, 0, .1, 0, horn); const b = joint(a, 0, .22, 0); b.rotation.x = -.5; bx(b, .09, .26, .09, 0, .1, 0, shade(horn, .85)); bx(hd, .05, .1, .12, s * .26, .2, .12, sc); bx(hd, .05, .07, .09, s * .26, .1, .06, fire); bx(hd, .1, .5, .13, s * .27, -.2, .08, fire); }
+    bx(hd, .54, .16, .13, 0, -.4, -.26, fire); bx(hd, .57, .06, .5, 0, .45, .02, '#3a3030'); for (const s of [-1, 1]) bx(hd, .16, .12, .07, s * .13, .46, .28, h.trim, 0, .3);
+    for (let i = 0; i < 3; i++) bx(hip, .34 - i * .05, .09, .05, 0, .46 - i * .12, .16, i % 2 ? '#f7cf86' : h.trim); // belly plates
+    j.wings = [-1, 1].map(s => { const w = joint(hip, s * .12, .42, -.18); bx(w, .72, .09, .09, s * .36, .1, 0, sc); const e = joint(w, s * .7, .1, 0); bx(e, .62, .07, .07, s * .3, 0, 0, sc); bx(e, .09, .2, .09, 0, .12, 0, horn); for (let i = 0; i < 3; i++) { bx(w, .23, .62 - i * .06, .035, s * (.13 + i * .23), -.24 + i * .03, 0, i % 2 ? '#e8582c' : '#f07a34'); bx(e, .2, .52 - i * .13, .035, s * (.1 + i * .2), -.27 + i * .06, 0, i % 2 ? '#f07a34' : '#e8582c'); } w.userData = { s, e }; return w; });
+    let t = joint(hip, 0, .02, -.16); j.dtail = [t]; for (let i = 0; i < 4; i++) { const w = .24 - i * .045; bx(t, w, w, .34, 0, 0, -.15, i % 2 ? h.coat : sc); bx(t, .06, .1, .12, 0, w / 2 + .03, -.15, h.trim); if (i < 3) { t = joint(t, 0, 0, -.29); j.dtail.push(t); } } bx(t, .3, .05, .22, 0, 0, -.4, fire, 0, .5); }
   if (X === 'beard') { H(.4, .24, .1, 0, .02, .24); H(.24, .16, .1, 0, -.14, .24); }
   if (X === 'goggles') { bx(hd, .57, .07, .5, 0, .47, .02, '#3a3030'); for (const s of [-1, 1]) bx(hd, .17, .14, .07, s * .13, .48, .28, h.trim, 0, .3); }
   if (X === 'scarf') { bx(hip, .42, .14, .4, 0, .58, 0, h.trim); j.cape = joint(hip, .1, .56, -.2); bx(j.cape, .14, .55, .06, 0, -.25, 0, h.trim); }

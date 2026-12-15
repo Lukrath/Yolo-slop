@@ -3,7 +3,7 @@
 L={
 0:(1,1.04,1.08,'es',[('¡Ya llegué!',"I'm here!"),('¡Quítate!','Move it!'),('¡Con permiso!','Coming through!'),('¡Que arda la noche!','Let the night burn!'),('¡Ay!','Ow!'),('No puede ser...',"This can't be...")]),
 1:(6,.94,1,'ar',[('أنا هنا!','I am here!'),('خذ هذه!','Take this!'),('انتبه!','Look out!'),('يا نار الجبل!','Fire of the mountain!'),('آه!','Ah!'),('أنا متعب...',"I'm tired...")]),
-2:(8,1.14,1.15,'es',[('¡Órale!',"Let's go!"),('¡Ahí les va!','Here it comes!'),('¡Fuego!','Fire!'),('¡Esta sí que truena!','This one really goes bang!'),('¡Auch!','Ouch!'),('Se me apagó la mecha...','My fuse went out...')]),
+2:(2,1.0,1.08,'es',[('¡Órale!',"Let's go!"),('¡Ahí les va!','Here it comes!'),('¡Fuego!','Fire!'),('¡Esta sí que truena!','This one really goes bang!'),('¡Auch!','Ouch!'),('Se me apagó la mecha...','My fuse went out...')]),
 3:(0,.98,1,'ar',[('هيا بنا!',"Let's go!"),('تفضل!','Help yourself!'),('ساخن جدا!','Very hot!'),('ليشتعل الفرن!','Light the oven!'),('آي!','Ow!'),('أحتاج إلى راحة...','I need a rest...')]),
 4:(2,1.06,1.05,'fr',[('Me voilà !','Here I am!'),('En garde !','On guard!'),('Trop lent !','Too slow!'),('Que la mer se lève !','Let the sea rise!'),('Aïe !','Ow!'),('Je coule...',"I'm sinking...")]),
 5:(9,.9,1,'fr',[('Tout le monde à bord !','All aboard!'),('Tenez bon !','Hold fast!'),('Dégagez !','Clear the way!'),('Toutes voiles dehors !','Full sail!'),('Touché !','Good hit!'),("Un homme à la mer...",'Man overboard...')]),
@@ -15,7 +15,7 @@ L={
 11:(2,.9,1,'ru',[('За работу!','To work!'),('Стоять!','Halt!'),('Я крепче льда!','I am harder than ice!'),('Лёд, расколись!','Ice, shatter!'),('Ух!','Oof!'),('Мне нужен отдых...','I need a rest...')]),
 12:(7,1.0,1.12,'ja',[('いざ、参る！','Here I come!'),('一刀両断！','One clean cut!'),('遅い！','Too slow!'),('雷よ、走れ！','Lightning, run!'),('くっ！','Guh!'),('無念だ…','How bitter...')]),
 13:(1,1.08,1.08,'ja',[('お待たせ！','Sorry to keep you waiting!'),('落ちろ！','Fall!'),('そこだ！','There!'),('天まで届け！','Reach the heavens!'),('痛い！','Ouch!'),('しびれちゃった…',"I'm all numb...")]),
-14:(0,1.06,1,'ja',[('参ります！','Here I go!'),('回れ！','Spin!'),('光って！','Shine!'),('光よ、満ちろ！','Light, fill the sky!'),('きゃあ！','Eek!'),('明かりが消える…','The light is fading...')]),
+14:(4,.95,.95,'ja',[('明かりをつけましょう。','Let us light the lamp.'),('巡りなさい。','Go around.'),('まぶしいですよ。','This will be bright.'),('嵐を、放ちます！','I release the storm!'),('うっ！','Ngh!'),('少し、休ませて…','Let me rest a little...')]),
 15:(8,.98,1,'ja',[('聞こえたよ。','I heard you.'),('そこにいるね。','There you are.'),('静かに。','Quiet.'),('雷の音を聞け！','Hear the thunder!'),('うわっ！','Whoa!'),('聞き逃した…','I missed that...')]),
 16:(5,1.06,.95,'it',[('Vela sori!','The garden wakes!'),('Luma, luma!','Grow, grow!'),('Ishara nuve!','Drink, little roots!'),('Asha velori tuan!','Wind, carry the forest!'),('Eya!','Oh!'),('Nuve sola...','Sleep, leaves...')]),
 17:(4,1.1,1.05,'it',[('Ti sharè!','I am ready!'),('Vensha!','Thorns!'),('Sila vento!','Swift as wind!'),('Corali venshara!','Every thorn, awake!'),('Aya!','Ah!'),('Sola mirè...','The leaves fall...')]),

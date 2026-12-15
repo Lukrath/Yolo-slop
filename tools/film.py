@@ -6,7 +6,7 @@ from _site import serve, open_game, OUT
 hero = int(sys.argv[1]) if len(sys.argv) > 1 else 0; port = serve()
 with sync_playwright() as p:
     b, pg = open_game(p, port, 'kitebound', 900, 600, False)
-    n = pg.evaluate("h => { const k = __k, rest = [0, 1, 2, 3, 5].filter(i => i !== h).slice(0, 3); k.setParty([h, ...rest]); document.querySelector('#hud').hidden = true; return MOVES[HEROES[h].wpn].length }", hero); S = Image.new('RGB', (5 * 320, n * 260))
+    n = pg.evaluate("h => { const k = __k, rest = [0, 1, 2, 3, 5].filter(i => i !== h).slice(0, 3); k.setParty([h, ...rest]); document.querySelector('#hud').hidden = true; return movesOf(HEROES[h]).length }", hero); S = Image.new('RGB', (5 * 320, n * 260))
     for c in range(n):
         pg.evaluate("c => { const k = __k, P = k.P; P.atkT = 0; P.pos.set(128, surf(128, 203, 99), 203); P.visY = P.pos.y; P.st = 'ground'; k.G.keys = {}; for (let i = 0; i < 30; i++) k.tick(1 / 60); Object.assign(k.G, { cp: .22, cd: 4.6, cy: -1.15 }); P.combo = c; P.comboW = 1; k.attack(); P.yaw = .1 }", c)
         for i, f in enumerate([.12, .3, .45, .58, .9]):
