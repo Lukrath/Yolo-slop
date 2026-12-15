@@ -44,6 +44,7 @@ function drawChunk(n) {
 function openView(w) { let best = -1, yaw = 0; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; let far = 99; for (const s of [-.35, 0, .35]) { const h = w.ray([w.spawn[0], w.spawn[1] + EYE, w.spawn[2]], [-Math.sin(a + s), .02, -Math.cos(a + s)], 60); if (h) far = Math.min(far, h.dist); } const mid = Math.cos(a - Math.atan2(w.spawn[0] - 96, w.spawn[2] - 96)) * 12; if (far + mid > best) { best = far + mid; yaw = a; } } return yaw; }
 const wait = () => new Promise(r => setTimeout(r, 0));
 async function open(data) {
+  if (!Net.entering) Net.stop(true);
   G.mode = 'load'; $('#go').hidden = true; $('#load').hidden = false; $('#load').textContent = 'Growing ' + data.name + '…'; $('#isles').hidden = true; $('#title').hidden = false; await new Promise(r => setTimeout(r, 30));
   const w = new World(data.seed); let lost = false; try { w.unpack(data.edits); } catch { lost = true; } await wait(); w.light(); await wait();
   world = w; isle = data; todo.clear(); for (let i = 0; i < NC * NC; i++) { drawChunk(i); if (i % 8 === 7) await wait(); }
@@ -55,15 +56,17 @@ async function open(data) {
 // ---------- blocks ----------
 const colour = new THREE.Color();
 function crumble(x, y, z, v, n) { for (let i = 0; i < n; i++) { const b = bits[nextBit] = { x: x + Math.random(), y: y + Math.random(), z: z + Math.random(), a: (Math.random() - .5) * 4, b: Math.random() * 4 + 1, c: (Math.random() - .5) * 4, t: .5 + Math.random() * .3, s: .08 + Math.random() * .1 }; crumbs.setColorAt(nextBit, colour.set(BLOCKS[v].c)); nextBit = (nextBit + 1) % 120; } crumbs.instanceColor.needsUpdate = true; }
-// who: 'me' now; a second player's changes will arrive here too
+// who: 'me', 'friend' (the second player), or 'catchup' (many at once after a lost connection, so no sound)
 function apply(x, y, z, v, who = 'me') {
-  const old = world.get(x, y, z); if (!inside(x, y, z) || old === v) return false; const d = world.set(x, y, z, v), own = (x >> 4) + (z >> 4) * NC; if (d.delete(own)) drawChunk(own); for (const c of d) todo.add(c);
-  if (v) { Snd.put(BLOCKS[v].s); crumble(x, y, z, v, 4); } else { Snd.dig(BLOCKS[old].s); crumble(x, y, z, old, 12); } G.dirty = true; if (who === 'me') { P.swing = 1; v ? G.put++ : G.dug++; } return true;
+  const old = world.get(x, y, z); if (!inside(x, y, z) || old === v) return false; const d = world.set(x, y, z, v), own = (x >> 4) + (z >> 4) * NC; if (who !== 'catchup' && d.delete(own)) drawChunk(own); for (const c of d) todo.add(c);
+  G.dirty = true; if (who !== 'me' && SOLID[v] && inBody(x, y, z)) unstick();
+  if (who === 'me' || who === 'friend' && Math.hypot(x - P.pos.x, y - P.pos.y, z - P.pos.z) < 26) { if (v) { Snd.put(BLOCKS[v].s); crumble(x, y, z, v, 4); } else { Snd.dig(BLOCKS[old].s); crumble(x, y, z, old, 12); } }
+  if (who === 'me') { P.swing = 1; v ? G.put++ : G.dug++; Net.edit(x, y, z, v); } return true;
 }
 const ndc = new V3(); function look(sx, sy, wet) { cam.updateMatrixWorld(); const o = cam.position, d = sx == null ? cam.getWorldDirection(ndc) : ndc.set(sx / innerWidth * 2 - 1, 1 - sy / innerHeight * 2, .5).unproject(cam).sub(o).normalize(); return world.ray([o.x, o.y, o.z], [d.x, d.y, d.z], REACH, wet); }
 const inBody = (x, y, z) => x < P.pos.x + HW && x + 1 > P.pos.x - HW && z < P.pos.z + HW && z + 1 > P.pos.z - HW && y < P.pos.y + TALL && y + 1 > P.pos.y + .001;
 function dig(sx, sy) { const h = look(sx, sy); return !!h && apply(...h.hit, 0); }
-function build(sx, sy) { const v = G.bar[G.sel], h = look(sx, sy, v !== 13); if (!h) return false; if (h.v === 13) h.front = h.hit; if (!inside(...h.front)) { say('That is as far as the island goes.', 2); Snd.play('no'); return false; } if (SOLID[v] && inBody(...h.front)) return false; return apply(...h.front, v); }
+function build(sx, sy) { const v = G.bar[G.sel], h = look(sx, sy, v !== 13); if (!h) return false; if (h.v === 13) h.front = h.hit; if (!inside(...h.front)) { say('That is as far as the island goes.', 2); Snd.play('no'); return false; } if (SOLID[v] && (inBody(...h.front) || Net.inFriend(...h.front))) return false; return apply(...h.front, v); }
 
 // ---------- moving ----------
 const solid = (x, y, z) => SOLID[world.get(x, y, z)];
@@ -103,7 +106,7 @@ function land(v) {
 // ---------- each frame ----------
 const day = new THREE.Color('#fff3df'), moon = new THREE.Color('#4a4f86'), gold = new THREE.Color('#ffb98a'), tmp = new THREE.Color(), col = h => new THREE.Color().setHex(parseInt(h, 16), THREE.LinearSRGBColorSpace), FOG = [col('ffd6b8'), col('3a3158')], TOP = [col('5fb9e6'), col('171338')]; [day, moon, gold].forEach((c, i) => c.copy(col(['fff6e8', '565c9a', 'ffc49a'][i])));
 function sky(dt) {
-  if (set.time === 'auto') G.clock = (G.clock + dt / 720) % 1; const c = set.time === 'day' ? .3 : set.time === 'night' ? .86 : G.clock, up = c < .72 ? Math.sin(c / .72 * Math.PI) : -Math.sin((c - .72) / .28 * Math.PI), n = 1 - ease(clamp((up + .12) / .3, 0, 1)), low = (1 - Math.min(1, Math.abs(up) * 3.2)) * .7, U = Art.U;
+  if (set.time === 'auto') G.clock = (G.clock + dt / 720) % 1; const S = Net.sky, when = S ? S.time : set.time; if (S && Math.abs(S.clock - G.clock) > .004) G.clock = S.clock; const c = when === 'day' ? .3 : when === 'night' ? .86 : G.clock, up = c < .72 ? Math.sin(c / .72 * Math.PI) : -Math.sin((c - .72) / .28 * Math.PI), n = 1 - ease(clamp((up + .12) / .3, 0, 1)), low = (1 - Math.min(1, Math.abs(up) * 3.2)) * .7, U = Art.U;
   U.uNight.value = n; U.uT.value = G.t; U.uFog.value.copy(FOG[0]).lerp(FOG[1], n); U.uTop.value.copy(TOP[0]).lerp(TOP[1], n); U.uSun.value.copy(day).lerp(gold, low).lerp(moon, n); const a = c / .72 * Math.PI; Art.sky.material.uniforms.uDir.value.set(Math.cos(a), Math.max(-.3, up), .35).normalize();
 }
 let sayT = 0; function say(t, s = 3) { const e = $('#say'); e.textContent = t; e.classList.add('on'); sayT = s; }
@@ -111,16 +114,16 @@ function tellFly() { document.documentElement.classList.toggle('fly', P.fly); }
 function placeCam() { cam.position.set(P.pos.x, P.pos.y + EYE - P.lag, P.pos.z); cam.rotation.set(P.pitch, P.yaw, 0); cam.updateMatrixWorld(); }
 let digT = 0, putT = 0; const finger = { id: null };
 function tick(dt) {
-  dt = Math.min(dt, 1 / 20); G.t += dt; if (!world) return; sky(dt); if (sayT > 0 && (sayT -= dt) <= 0) $('#say').classList.remove('on');
+  dt = Math.min(dt, 1 / 20); G.t += dt; if (!world) return; sky(dt); if (G.mode !== 'play') Net.frame(dt); if (sayT > 0 && (sayT -= dt) <= 0) $('#say').classList.remove('on');
   if (todo.size) { const t = performance.now(); for (const c of todo) { todo.delete(c); drawChunk(c); if (performance.now() - t > 5) break; } }
   if (G.mode === 'title') { const a = G.t * .05 + .6; cam.position.set(96 + Math.cos(a) * 118, 72, 96 + Math.sin(a) * 118); cam.lookAt(96, innerWidth > innerHeight ? 26 : 8, 96); cam.rotation.z = 0; cam.updateMatrixWorld(); }
-  if (G.mode !== 'play') { hand.visible = G.mode !== 'title' && G.mode !== 'load'; frame.visible = false; return; }
-  hand.visible = true; move(dt); placeCam();
+  if (G.mode !== 'play') { hand.visible = G.mode === 'pause' || G.mode === 'bag'; frame.visible = false; return; }
+  hand.visible = true; move(dt); placeCam(); Net.frame(dt);
   if (finger.id !== null && !finger.digging && finger.far < 12 && G.t - finger.t > .26) { finger.digging = true; digT = 0; }
   const digging = G.mouse || finger.digging, sx = finger.digging ? finger.x : undefined; digT -= dt; putT -= dt;
   if (digging) { if (digT <= 0) digT = dig(sx, finger.y) ? .2 : .05; } else digT = 0; if (G.mouse2) { if (putT <= 0) putT = build() ? .22 : .05; } else putT = 0;
   const h = touch ? finger.digging && look(sx, finger.y) : look(); frame.visible = !!h; if (h) frame.position.set(h.hit[0] + .5, h.hit[1] + .5, h.hit[2] + .5);
-  P.swing = Math.max(0, P.swing - dt * 6); const w = Math.sin(P.swing * Math.PI), as = cam.aspect; hand.scale.setScalar(.27); hand.position.set(Math.min(.74, as * .5) - w * .16, -.6 + Math.sin(P.stride * 3) * .012 + w * .05, -.95 - w * .18); hand.rotation.set(-w * .7, .62, 0);
+  P.swing = Math.max(0, P.swing - dt * 6); const w = Math.sin(P.swing * Math.PI), as = cam.aspect; const hw = Math.tan(cam.fov * Math.PI / 360) * .95, tall = as < 1; hand.scale.setScalar(tall ? .15 : touch ? .17 : .19); hand.position.set(hw * as * (tall ? .5 : .62) - w * .16, (tall ? -.36 : touch ? -.4 : -.46) + Math.sin(P.stride * 3) * .012 + w * .05, -.95 - w * .18); hand.rotation.set(-w * .7, .62, 0);
   const i = [Math.floor(cam.position.x), Math.floor(cam.position.y), Math.floor(cam.position.z)], lit = inside(...i) ? Math.max(world.sun[at(...i)] / FULL, .12) : 1, lamp = inside(...i) ? world.lamp[at(...i)] / FULL : 0; Art.heldSun.value.copy(Art.U.uSun.value).multiplyScalar(lit).add(tmp.setRGB(lamp * .8, lamp * .65, lamp * .42));
   $('#wet').hidden = world.get(...i) !== 13;
   G.saveT += dt; if (G.saveT > 5 && G.dirty || G.saveT > 30) save();
@@ -134,7 +137,7 @@ function loop(now) { requestAnimationFrame(loop); const raw = (now - then) / 100
   if (G.mode === 'play' && raw < .2) { slow = slow * .97 + (raw > 1 / 42 ? .03 : 0); if (slow > .6 && sharp > 1) { sharp = Math.max(1, sharp - .25); slow = 0; size(); } } }   // softens the picture a little if the device cannot keep up
 
 // ---------- screens ----------
-const panels = { pause: $('#ppause'), bag: $('#bag') }; const lockOn = () => { if (!touch && !G.free) { try { canvas.requestPointerLock()?.catch?.(() => { }); } catch { } } };
+const panels = { pause: $('#ppause'), bag: $('#bag'), mate: $('#mate') }; const lockOn = () => { if (!touch && !G.free) { try { canvas.requestPointerLock()?.catch?.(() => { }); } catch { } } };
 function letGo() { G.keys = {}; G.mouse = G.mouse2 = btn.jump = btn.down = false; finger.id = null; finger.digging = false; stick.x = stick.y = 0; stick.id = null; $('#stick i').style.transform = ''; }
 function go(mode) { G.mode = mode; letGo(); for (const k in panels) panels[k].hidden = k !== mode; $('#title').hidden = true; $('#isles').hidden = true; $('#hud').hidden = mode !== 'play'; if (mode !== 'play') $('#say').classList.remove('on'); if (mode === 'play') { document.activeElement?.blur(); lockOn(); } else { if (document.pointerLockElement) document.exitPointerLock(); save(); } }
 let told = false; function play() { Snd.start(); Snd.set(set.vol / 100, set.music); tellFly(); go('play'); if (!told) { told = true; say(touch ? 'Tap to build. Hold to dig. Jump twice to fly.' : 'Left button digs, right button builds. Jump twice to fly.', 7); } }
@@ -152,7 +155,11 @@ function pick(i) { G.sel = (i + 9) % 9; drawBar(); Snd.play('pick'); }
 BLOCKS.forEach((B, v) => { if (!B) return; const b = document.createElement('button'); b.innerHTML = '<canvas width="96" height="96"></canvas><span></span>'; b.lastChild.textContent = B.n; Art.icon(b.firstChild, v); b.onclick = () => { const i = G.bar.indexOf(v); if (i >= 0) G.sel = i; else G.bar[G.sel] = v; drawBar(); G.dirty = true; go('play'); }; $('#all').append(b); });
 
 $('#go').onclick = play; $('#toIsles').onclick = showIsles; $('#back').onclick = showTitle; $('#resume').onclick = () => go('play'); $('#bagx').onclick = () => go('play');
-$('#quit').onclick = () => { save(); $('#where').textContent = isle.name; showTitle(); }; $('#copy').onclick = copyOut; $('#fresh').onclick = async () => { const s = meta.list.length ? Math.floor(Math.random() * 1e9) : STARTER; await open(newIsle(s)); showTitle(); }; $('#file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) copyIn(f); }; $('#loadcopy').onclick = () => $('#file').click();
+// Together screen: opened from the title or from the pause menu, and goes back to where it came from
+let mateFrom = 'title'; function showMate() { mateFrom = G.mode === 'pause' ? 'pause' : 'title'; $('#title').hidden = true; $('#ppause').hidden = true; $('#mate').hidden = false; G.mode = 'mate'; if (!$('#code').value && meta.last) $('#code').value = meta.last; Net.ui(); }
+$('#toMate').onclick = $('#pMate').onclick = showMate; $('#mback').onclick = () => mateFrom === 'pause' ? go('pause') : showTitle(); $('#share').onclick = () => Net.host(); $('#join').onsubmit = e => { e.preventDefault(); $('#code').blur(); Net.join($('#code').value); }; $('#mStop').onclick = () => Net.stop(true); $('#mPlay').onclick = play; $('#visit').onclick = () => { Net.visit(); go('play'); };
+$('#skin').add(new Option('Any', 0)); BLOCKS.forEach((B, v) => { if (B) $('#skin').add(new Option(B.n, v)); }); $('#skin').value = set.skin || 0; $('#skin').onchange = e => { set.skin = +e.target.value; write(META, meta); };
+$('#quit').onclick = () => { save(); Net.stop(true); $('#where').textContent = isle.name; showTitle(); }; $('#copy').onclick = copyOut; $('#fresh').onclick = async () => { const s = meta.list.length ? Math.floor(Math.random() * 1e9) : STARTER; await open(newIsle(s)); showTitle(); }; $('#file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) copyIn(f); }; $('#loadcopy').onclick = () => $('#file').click();
 for (const [k, s] of [['vol', '#vol'], ['look', '#look']]) { $(s).value = set[k]; $(s).oninput = e => { set[k] = +e.target.value; Snd.set(set.vol / 100, set.music); write(META, meta); }; } for (const k of ['music', 'step']) { $('#' + k).checked = set[k]; $('#' + k).onchange = e => { set[k] = e.target.checked; Snd.set(set.vol / 100, set.music); write(META, meta); }; } $('#time').value = set.time; $('#time').onchange = e => { set.time = e.target.value; write(META, meta); };
 
 // ---------- keyboard and mouse ----------
@@ -177,5 +184,5 @@ for (const [s, k] of [['#tJump', 'jump'], ['#tDown', 'down']]) { const b = $(s);
 $('#tPause').onclick = () => go('pause'); $('#tBag').onclick = () => go('bag'); for (const n of ['gesturestart', 'dblclick']) document.addEventListener(n, e => e.preventDefault()); document.addEventListener('touchmove', e => { if (!e.target.closest?.('.panel')) e.preventDefault(); }, { passive: false });
 addEventListener('blur', () => { if (G.mode === 'play' && !G.manual) letGo(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (G.mode === 'play') go('pause'); Snd.hush(true); } else Snd.hush(false); }); addEventListener('pagehide', () => { if (G.mode === 'play' || G.dirty) save(); });
 
-setTouch(touch); const first = meta.cur && read(ISLE_KEY + meta.cur); window.__k = { G, P, cam, tick, render, save, apply, look, dig, build, go, play, open, newIsle, meta, stick, btn, unstick, get world() { return world; }, get isle() { return isle; }, THREE };
+setTouch(touch); const first = meta.cur && read(ISLE_KEY + meta.cur); window.__k = { Net, G, P, cam, tick, render, save, apply, look, dig, build, go, play, open, newIsle, meta, stick, btn, unstick, get world() { return world; }, get isle() { return isle; }, THREE };
 open(first || newIsle(STARTER)).then(() => { requestAnimationFrame(loop); });

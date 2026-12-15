@@ -174,10 +174,12 @@ class World {
     for (const i of k) { let d = i - p; p = i; while (d > 127) { o.push(d & 127 | 128); d >>>= 7; } o.push(d, this.edits.get(i)); }
     let s = ''; for (let i = 0; i < o.length; i += 8192) s += String.fromCharCode(...o.slice(i, i + 8192)); return btoa(s);
   }
-  unpack(str) {
-    const s = atob(str || ''); let i = 0, p = 0;
-    while (i < s.length) { let d = 0, h = 0, c; do { c = s.charCodeAt(i++); d |= (c & 127) << h; h += 7; } while (c > 127); p += d; const v = s.charCodeAt(i++); if (p >= W * W * H || (v && !BLOCKS[v])) throw Error('damaged save'); this.edits.set(p, v); this.b[at(...unid(p))] = v; }
-  }
+  unpack(str) { for (const [p, v] of unpackEdits(str)) { this.edits.set(p, v); this.b[at(...unid(p))] = v; } }
+}
+function unpackEdits(str) {
+    const s = atob(str || ''), out = []; let i = 0, p = 0;
+    while (i < s.length) { let d = 0, h = 0, c; do { c = s.charCodeAt(i++); d |= (c & 127) << h; h += 7; } while (c > 127); p += d; const v = s.charCodeAt(i++); if (p >= W * W * H || (v && !BLOCKS[v])) throw Error('damaged save'); out.push([p, v]); }
+    return out;
 }
 class Grow { constructor() { this.a = new Uint8Array(1 << 14); this.n = 0; } room(k) { if (this.n + k > this.a.length) { const r = new Uint8Array(this.a.length * 2); r.set(this.a); this.a = r; } } }
 // v: four corners anticlockwise from outside, starting bottom left. o: the two neighbours that shade each corner. k: which tile. s: brightness.

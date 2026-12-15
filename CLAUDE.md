@@ -7,7 +7,7 @@ This repository is public: no personal details, keys or private business content
 - `index.html` front page. Every game gets a card here with a `cover.jpg`.
 - `<game>/` one self-contained folder per game, using relative paths only.
 - `docs/FLOW.md` flowcharts of how work moves and how a hit resolves.
-- `tools/` smoke.py (errors), layout.py (phone overlaps), film.py (attack frames), voices.py (hero lines), hushwater_play.py (Hushwater's rules end to end), clodhop_world.js (island, light, saves), clodhop_play.py (Clodhop in a browser, with touches), hunt.js (Hushwater difficulty), rain_play.js (Rainbreaker's jumps, cancels and boss difficulty), rain_screens.py (its screens by touch), rain_film.py (its pose sheets), rain_cover.py (its cover and icons).
+- `tools/` smoke.py (errors), layout.py (phone overlaps), film.py (attack frames), voices.py (hero lines), hushwater_play.py (Hushwater's rules end to end), clodhop_world.js (island, light, saves), clodhop_play.py (Clodhop in a browser, with touches), clodhop_two.py (two players), hunt.js (Hushwater difficulty), rain_play.js (Rainbreaker's jumps, cancels and boss difficulty), rain_screens.py (its screens by touch), rain_film.py (its pose sheets), rain_cover.py (its cover and icons).
 
 ## Status lives in a Google Sheet, not here
 Sheet "YOLO Slop status" in the Drive folder `yolo-slop`. Its ID is in the Claude project doc `claude/status-sheet.md`; never write the ID or an account name in this repository.
@@ -50,12 +50,14 @@ First-person horror. Loaded in this order: three.min.js, map.js, brain.js, world
 - Save key: `hushwater-save-1` (best times, settings, and `habits`: which hiding places you favour; it checks those more).
 
 ## Clodhop (`clodhop/`)
-Block sandbox for children: no goals, harm or monsters. Loaded in this order: three.min.js, world.js, art.js, sound.js, game.js.
+Block sandbox for children: no goals, harm or monsters. Loaded in this order: three.min.js, world.js, art.js, sound.js, net.js, game.js (peerjs.min.js loads only when someone presses Together).
 - `world.js` pure logic, runs in node: BLOCKS, terrain from a seed, light, chunk surfaces, `ray`, save packing. The island is 192 x 192 x 64, drawn in 16 x 16 columns. `set` relights only the 17 x 17 columns around a change.
 - Block numbers are saved: add new ones at the end only. Terrain recipe 1 must never change, because saves hold only the seed and the changes. For new terrain add a recipe 2. `tools/clodhop_world.js` guards this. No sin, pow or exp in terrain: every device must grow the same island.
 - `art.js` paints the tiles and holds the shaders. `sound.js` generates all sound.
-- `game.js` `apply(x, y, z, block, who)` is the only way blocks change in play. A second player's changes should go through it too.
+- `game.js` `apply(x, y, z, block, who)` is the only way blocks change in play. The friend's changes go through it too.
+- `net.js` two players. The host has the last word and echoes every change; the guest ignores echoes for cells it is still waiting on. Raise PROTO if the messages change. A copy changed alone (`solo`) is never overwritten: it is kept as "(mine)". `share` marks copies of the same island. Never add text, names or chat.
 - Save keys: `clodhop-save-1` (settings and the list of islands) and `clodhop-isle-<id>` (one island each).
+<<<<<<< HEAD
 - Next: two players by short code on the same Wi-Fi, then blocks that react (flowing water, falling sand, balloon blocks).
 
 ## Rainbreaker (`rainbreaker/`)
@@ -67,3 +69,6 @@ Block sandbox for children: no goals, harm or monsters. Loaded in this order: th
 - After changing movement or the stage: `node tools/rain_play.js route`. After touching `CUT` or the blade: `node tools/rain_play.js tech`; perfect dash cancels must out-damage mashing. After changing a boss: `mid` and `end`, for both heroes. Target for `end`: sharp 85% or more, sloppy 15 to 40%.
 - Test hooks: `window.__k` with `two: true` (2D), `tick()` is one step, `S` is the live state.
 - Save key: `rainbreaker-save-1` (best time and rank per hero, chosen hero, settings, whether the boss was reached).
+=======
+- Next: blocks that react (flowing water, falling sand, balloon blocks).
+>>>>>>> f2cacd8 (Clodhop: two players on one island with a code, smaller block in hand)

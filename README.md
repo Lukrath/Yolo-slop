@@ -13,7 +13,7 @@ First-person hide-and-run horror for teens and up. Open three wheels in a floode
 
 ## Clodhop
 
-A block-building sandbox on a floating island. Dig, build, bounce and fly, with no goals and nothing that can hurt you.
+A block-building sandbox on a floating island. Dig, build, bounce and fly, with no goals and nothing that can hurt you. Two devices can share one island with a six-digit code. They meet through the free PeerJS service, then talk directly (PeerJS, MIT license in `peerjs-LICENSE.txt`).
 
 ## Rainbreaker
 
