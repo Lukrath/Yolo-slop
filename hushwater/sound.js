@@ -1,0 +1,54 @@
+// Every sound is made here from noise and oscillators; there are no audio files.
+// The Lank is placed where its sound reaches you from (round the corner), not where it stands.
+'use strict';
+const Snd = (() => {
+  let A, out, wet, noise, pan, muf, breathG, breathF, dread, dreadG, wind, hissG, hissP, vol = .8, nextBeat = 0, nextDrip = 2, nextGroan = 14, now = 0; const S = {};
+  const gain = (v, to) => { const g = A.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }, filt = (type, f, q, to) => { const n = A.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; if (to) n.connect(to); return n; };
+  const env = (g, t, a, peak, d) => { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
+  const place = p => { if (!p) return out; const n = A.createPanner(); n.panningModel = 'HRTF'; n.distanceModel = 'inverse'; n.refDistance = 2; n.rolloffFactor = 1.1; n.positionX.value = p[0]; n.positionY.value = p[1]; n.positionZ.value = p[2]; n.connect(out); const s = gain(.5, wet); n.connect(s); return n; };
+  // burst of filtered noise / a falling tone: everything is built from these two
+  const puff = (f, q, dur, v, to, o = {}) => { const t = A.currentTime + (o.at || 0), s = A.createBufferSource(), g = gain(0, to), b = filt(o.type || 'bandpass', f, q, g); s.buffer = noise; s.connect(b); if (o.to) { b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(o.to, t + dur); } env(g, t, o.a ?? .004, v, dur); s.start(t, Math.random() * 2); s.stop(t + dur + (o.a || 0) + .1); };
+  const tone = (f, to2, dur, v, to, o = {}) => { const t = A.currentTime + (o.at || 0), s = A.createOscillator(), g = gain(0); s.type = o.type || 'sine'; s.frequency.setValueAtTime(f, t); s.frequency.exponentialRampToValueAtTime(Math.max(10, to2), t + dur); if (o.wob) { const l = A.createOscillator(), lg = gain(o.wob[1], s.frequency); l.frequency.value = o.wob[0]; l.connect(lg); l.start(t); l.stop(t + dur + .2); } if (o.lp) { const b = filt('lowpass', o.lp, 1, to); g.connect(b); } else g.connect(to); s.connect(g); env(g, t, o.a ?? .005, v, dur); s.start(t); s.stop(t + dur + (o.a || 0) + .1); };
+  S.start = () => { if (A) { A.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; A = new C(); S.ctx = A; const comp = A.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.connect(A.destination); S.master = gain(vol, comp); out = gain(1, S.master); const n = A.sampleRate * 3; noise = A.createBuffer(1, n, A.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const rv = A.createConvolver(), L = A.sampleRate * 3.2, ir = A.createBuffer(2, L, A.sampleRate); for (let c = 0; c < 2; c++) { const x = ir.getChannelData(c); let lp = 0; for (let i = 0; i < L; i++) { const t = i / L; lp += ((Math.random() * 2 - 1) - lp) * (.5 * (1 - t) + .04); x[i] = lp * (1 - t) ** 3.2; } } rv.buffer = ir; rv.connect(gain(.75, S.master)); wet = gain(1, rv);
+    const osc = (f, type, to) => { const o = A.createOscillator(); o.type = type; o.frequency.value = f; o.connect(to); o.start(); return o; }, loop = to => { const s = A.createBufferSource(); s.buffer = noise; s.loop = true; s.connect(to); s.start(0, Math.random() * 2); return s; };
+    const hum = filt('lowpass', 150, 1, gain(.05, out)); osc(41.2, 'sawtooth', hum); osc(41.9, 'sawtooth', hum); osc(61.6, 'sine', hum); wind = filt('bandpass', 260, 2.5, gain(.05, out)); loop(wind); const lf = A.createOscillator(); lf.frequency.value = .07; lf.connect(gain(130, wind.frequency)); lf.start();
+    dreadG = gain(0, out); dreadG.connect(gain(.5, wet)); dread = filt('lowpass', 500, 2, dreadG); for (const f of [110, 116.4, 164.1, 174.9, 233.6]) { const o = osc(f, 'sawtooth', gain(.2, dread)), v = A.createOscillator(); v.frequency.value = 4 + Math.random() * 2; v.connect(gain(f * .008, o.frequency)); v.start(); }
+    pan = A.createPanner(); pan.panningModel = 'HRTF'; pan.distanceModel = 'inverse'; pan.refDistance = 2.2; pan.rolloffFactor = 1.25; pan.connect(out); pan.connect(gain(.45, wet)); muf = filt('lowpass', 4000, .5, pan); breathG = gain(0, muf); breathF = filt('bandpass', 420, 1.6, breathG); loop(breathF); const thr = gain(.0, breathG); S.throat = thr; osc(47, 'sawtooth', filt('lowpass', 260, 3, thr));
+    hissP = A.createPanner(); hissP.panningModel = 'HRTF'; hissP.refDistance = 1.2; hissP.rolloffFactor = 1.7; hissP.connect(out); hissG = gain(0, hissP); loop(filt('highpass', 2600, .6, hissG)); };
+  S.vol = v => { vol = v; if (S.master) S.master.gain.value = v; };
+  S.hush = on => { if (A) on ? A.suspend() : A.resume(); };
+  const ready = () => A && A.state === 'running';
+  // once a frame. src: where the beast is heard from, dist in metres along the corridors
+  S.frame = (dt, o) => { if (!ready()) return; const t = A.currentTime; now += dt; const l = A.listener, F = o.fwd; if (l.positionX) { l.positionX.value = o.ear.x; l.positionY.value = o.ear.y; l.positionZ.value = o.ear.z; l.forwardX.value = F.x; l.forwardY.value = F.y; l.forwardZ.value = F.z; l.upX.value = 0; l.upY.value = 1; l.upZ.value = 0; } else { l.setPosition(o.ear.x, o.ear.y, o.ear.z); l.setOrientation(F.x, F.y, F.z, 0, 1, 0); }
+    S.src = o.src; pan.positionX.setTargetAtTime(o.src[0], t, .05); pan.positionY.setTargetAtTime(o.src[1], t, .05); pan.positionZ.setTargetAtTime(o.src[2], t, .05); muf.frequency.setTargetAtTime(Math.max(380, 6500 / (1 + o.corner * .35)), t, .1);
+    const rate = o.hunting ? 2.6 : .62, ph = (now * rate) % 1, inn = ph < .42, sh = inn ? Math.sin(ph / .42 * Math.PI) * .6 : Math.sin((ph - .42) / .58 * Math.PI); breathG.gain.setTargetAtTime(o.quiet ? 0 : sh * (o.hunting ? 1.5 : .85), t, .03); breathF.frequency.setTargetAtTime(inn ? 760 : 380, t, .05); S.throat.gain.setTargetAtTime(inn ? .05 : .3, t, .05);
+    dreadG.gain.setTargetAtTime(o.fear * .085, t, .35); dread.frequency.setTargetAtTime(300 + o.fear * 1900, t, .4); if (o.valve) { hissP.positionX.value = o.valve[0]; hissP.positionY.value = 1.3; hissP.positionZ.value = o.valve[1]; } hissG.gain.setTargetAtTime(o.valve ? .09 : 0, t, .2);
+    if (o.fear > .12 && now > nextBeat) { const v = .25 + o.fear * .6; tone(58, 34, .13, v, out); tone(50, 30, .15, v * .7, out, { at: .17 }); nextBeat = now + 1.05 - o.fear * .55; }
+    if (now > nextDrip) { const a = Math.random() * 6.28, r = 4 + Math.random() * 9, p = place([o.ear.x + Math.cos(a) * r, 1, o.ear.z + Math.sin(a) * r]), f = 900 + Math.random() * 1100; tone(f, f * 1.7, .05, .16, p); tone(f * .6, f * 1.2, .06, .08, p, { at: .07 }); nextDrip = now + 1 + Math.random() * 5; }
+    if (now > nextGroan) { const a = Math.random() * 6.28, p = place([o.ear.x + Math.cos(a) * 14, 2, o.ear.z + Math.sin(a) * 14]), f = 60 + Math.random() * 70; if (Math.random() < .6) tone(f, f * .7, 3, 1.1, p, { type: 'sawtooth', a: 1, lp: 380, wob: [3.1, 5] }); else { puff(240, 8, .3, 2.6, p); puff(170, 8, .5, 2, p, { at: .35 }); } nextGroan = now + 16 + Math.random() * 26; } };
+  const beast = () => muf;
+  const bank = {
+    step: (o) => { const v = o.run ? .8 : o.crouch ? .12 : .4; if (o.wet) { puff(900, .8, .2, v * 1.1, out, { to: 420 }); puff(2600, 1, .12, v * .5, out, { at: .04 }); } else { puff(170, 1.2, .08, v * 1.5, out); puff(1500, 1, .04, v * .25, out); } },
+    claw: (o) => { const v = o.run ? 2.2 : 1.3; tone(72, 38, .12, v, beast()); puff(o.wet ? 700 : 2300, 1.4, o.wet ? .2 : .045, v * .7, beast()); if (!o.wet) puff(3400, 3, .03, v * .5, beast(), { at: .035 }); },
+    door: o => { const p = place(o.p); tone(190, 120, .55, .35, p, { type: 'sawtooth', a: .08, lp: 900, wob: [23, 30] }); puff(220, 2, .12, .6, p, { at: .5 }); },
+    smash: o => { const p = place(o.p); puff(140, .7, .5, 3, p); tone(95, 40, .5, 2, p); puff(900, 2, .3, 1.5, p, { at: .05 }); puff(420, 7, .9, 1.3, p, { at: .08 }); },
+    locker: () => { puff(620, 5, .16, .7, out); puff(300, 4, .2, .7, out, { at: .12 }); tone(330, 250, .25, .06, out, { type: 'sawtooth', lp: 900 }); },
+    squeal: o => { const p = place(o.p), f = 520 + Math.random() * 260; tone(f, f * (Math.random() < .5 ? 1.3 : .75), .42, .8, p, { type: 'sawtooth', a: .06, lp: 2600, wob: [31, 40] }); puff(200, 3, .25, .7, p); },
+    open: o => { const p = place(o.p); tone(70, 46, 1.6, 1.4, p, { type: 'sawtooth', a: .1, lp: 300 }); puff(500, .6, 3, 1, p, { a: .4, to: 1400 }); },
+    gate: () => { tone(44, 36, 5, .8, out, { type: 'sawtooth', a: .4, lp: 240, wob: [7, 4] }); puff(300, .5, 6, .5, out, { a: 1.2, to: 900 }); for (let k = 0; k < 9; k++) puff(260, 6, .2, .7, wet, { at: k * .5 }); },
+    wind: () => { for (let k = 0; k < 5; k++) puff(2200 + k * 90, 6, .03, .3, out, { at: k * .07 }); tone(90, 130, .35, .05, out, { type: 'sawtooth', lp: 700 }); },
+    click: () => { puff(2800, 3, .025, .35, out); },
+    paper: () => { puff(3800, .8, .16, .18, out, { a: .05 }); puff(3000, .8, .12, .12, out, { at: .15 }); },
+    gasp: () => { puff(900, 1.5, .4, .9, out, { a: .12, to: 1900 }); puff(700, 1.5, .5, .35, out, { at: .5, a: .1, to: 400 }); },
+    pant: o => { puff(o.in ? 1300 : 750, 1.4, .34, .05 + .16 * o.v, out, { a: .1 }); },
+    sniff: () => { for (let k = 0; k < 4; k++) puff(1500, 2.2, .1, 2.8, beast(), { at: k * .17, a: .04, to: 2300 }); },
+    growl: () => { tone(58, 44, 1.3, 1.1, beast(), { type: 'sawtooth', a: .15, lp: 620, wob: [27, 22] }); puff(330, 1, 1.1, .9, beast(), { a: .2 }); },
+    rear: () => { tone(52, 70, 1.5, 1.2, beast(), { type: 'sawtooth', a: .5, lp: 420, wob: [21, 14] }); puff(600, 5, .5, .7, beast(), { at: .3 }); },
+    scream: () => { tone(310, 720, .5, 1.5, beast(), { type: 'sawtooth', a: .1, lp: 2900, wob: [38, 90] }); tone(690, 190, 1.2, 1.5, beast(), { type: 'sawtooth', a: .02, at: .45, lp: 2500, wob: [33, 80] }); puff(1300, .8, 1.4, 1.4, beast(), { a: .15, to: 500 }); tone(46, 30, 1.6, .9, out, { a: .02 }); tone(933, 880, 1.5, .05, wet, { type: 'sawtooth', a: .01 }); tone(988, 940, 1.5, .05, wet, { type: 'sawtooth', a: .01 }); },
+    howl: () => { const p = place(S.src || [0, 1, 0]); tone(170, 330, 1, 2.2, p, { type: 'triangle', a: .5, wob: [5, 6] }); tone(330, 150, 2.2, 2.2, p, { type: 'triangle', a: .2, at: .95, wob: [6, 9] }); tone(174, 320, 3, .6, wet, { type: 'sawtooth', a: 1, lp: 500, wob: [5, 6] }); },
+    grab: () => { puff(200, .5, .9, 1.6, out); tone(120, 28, 1, 1.2, out); tone(420, 1100, .55, .4, out, { type: 'sawtooth', lp: 3000, wob: [45, 200] }); puff(1500, .6, .8, .7, out, { to: 300 }); },
+    win: () => { [146.8, 220, 293.7, 370].forEach((f, k) => tone(f, f, 5, .09, wet, { type: 'triangle', a: 1.5, at: k * .5 })); puff(600, .4, 7, .18, out, { a: 2, to: 350 }); } };
+  S.play = (n, o = {}) => { if (ready()) bank[n]?.(o); };
+  return S;
+})();

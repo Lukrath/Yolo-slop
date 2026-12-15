@@ -7,6 +7,10 @@ Browser games made for fun. First up:
 An original blocky action adventure that runs in the browser: 24 heroes, six elements, one kite.
 There is nothing to build: `index.html` is the front page and each game lives in its own folder.
 
+## Hushwater
+
+First-person hide-and-run horror for teens and up. Open three wheels in a flooded pump station and get out while the Lank hunts you. You have no weapons, on purpose.
+
 ## Put it online with GitHub Pages
 Settings > Pages > Deploy from a branch > `main`, folder `/ (root)`.
 
