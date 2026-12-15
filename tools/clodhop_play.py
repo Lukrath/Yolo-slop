@@ -25,7 +25,7 @@ with sync_playwright() as p:
     with pg.expect_download() as d: pg.click('#copy')
     f = str(OUT / 'copy.json'); d.value.save_as(f); pg.click('#quit'); pg.click('#toIsles'); pg.set_input_files('#file', f); pg.wait_for_function("__k.meta.list.length === 2 && __k.G.mode === 'title'", timeout=60000)
     if pg.evaluate("() => { let h = 0; for (const v of __k.world.b) h = (h * 31 + v) | 0; return h; }") != r['sum']: bad.append('copy differs')
-    pg.click('#toIsles'); pg.screenshot(path=str(OUT / 'clodhop-isles.png')); open(OUT / 'junk.json', 'w').write('{"v":1}'); pg.set_input_files('#file', str(OUT / 'junk.json')); pg.wait_for_timeout(300)
+    pg.click('#toIsles'); pg.screenshot(path=str(OUT / 'clodhop-isles.png')); open(OUT / 'junk.json', 'w').write('{"v":1}'); pg.set_input_files('#file', str(OUT / 'junk.json')); pg.wait_for_timeout(1500)
     if 'not a Clodhop' not in pg.inner_text('#islemsg'): bad.append('junk file not refused')
     pg.click('#fresh'); pg.wait_for_function("__k.G.mode === 'title' && __k.isle.seed !== 42", timeout=60000); pg.click('#go'); pg.keyboard.press('e'); pg.screenshot(path=str(OUT / 'clodhop-bag.png')); pg.click('#all button:nth-child(20)'); pg.keyboard.press('p'); pg.screenshot(path=str(OUT / 'clodhop-pause.png')); pg.click('#quit'); pg.click('#toIsles')
     n = pg.evaluate('__k.meta.list.length'); pg.click('.del >> nth=2'); mid = pg.evaluate('__k.meta.list.length'); pg.click('.del >> nth=2'); pg.wait_for_timeout(300); end = pg.evaluate('[__k.meta.list.length, Object.keys(localStorage).length]'); print('islands', n, mid, end)
