@@ -10,7 +10,7 @@ const CUT = {
   dash: { a: 2, b: 8, n: 17, link: 10, dmg: 3, arc: [-178, 22], box: [-10, 50, -32, 2] }, air: { a: 2, b: 8, n: 15, link: 12, dmg: 2, arc: [-150, 85], box: [-14, 41, -46, 14] }, wall: { a: 2, b: 7, n: 14, link: 12, dmg: 2, arc: [-150, 50], box: [-4, 42, -40, 6] },
   rise: { a: 1, b: 18, n: 27, link: 99, dmg: 4, arc: [110, -88], box: [-8, 33, -60, 0], heavy: 1 }, dive: { a: 2, b: 999, n: 999, link: 999, dmg: 4, arc: [90, 90], box: [-11, 13, -12, 20], heavy: 1 }, stomp: { a: -1, b: -1, n: 12, link: 3, dmg: 0, arc: [90, 90], box: [0, 0, 0, 0] }
 };
-const TUNE = { run: 1.6, dash: 3.6, dashT: 22, airT: 18, jump: 5.1, grav: .25, fall: 5.6, slide: 1.2, kick: 4.9, kickT: 9, coyote: 5, buffer: 7, hp: 16, lives: 3, inv: 70, c1: 24, c2: 66, popLive: 11, popAll: 30, tide: .78 };
+const TUNE = { run: 1.6, dash: 3.6, dashT: 22, airT: 18, jump: 5.1, grav: .25, fall: 5.6, slide: 1.2, kick: 4.9, kickT: 9, coyote: 5, buffer: 7, hp: 16, lives: 3, inv: 70, c1: 24, c2: 66, popLive: 11, popAll: 30, wallGrace: 8, tide: .75 };
 
 // ---------- the level ----------
 // codes: 1 concrete 2 red 3 teal 4 cream 5 steel | 10 thin platform | 20 spikes up, 21 on a right wall, 22 on a left wall, 23 hanging
@@ -37,7 +37,7 @@ const Lv = (() => {
   tower(195, 3, 42, 5); foe('gull', 193, 35); tower(206, 4, 42); foe('lobber', 208, 42); foe('gull', 203, 34); L.movers.push({ x0: 212, x1: 212, y0: 44, y1: 37, w: 3, per: 200 });
   tower(217, 19, 40); L.checks.push({ x: 219, y: 40 }); item('big', 221, 39);
   // The Drain: climb, the sea is coming up behind you
-  B(224, 0, 2, 37); /* low enough to grab with a plain jump */ B(220, 31, 4, 2, 5); /* awning: the way is in, not up the outside */ B(234, 14, 2, 36); B(226, 31, 2, 1, 5); for (let y = 27; y < 29; y++) g[y * W + 226] = 22; for (let y = 35; y < 37; y++) g[y * W + 233] = 21; B(232, 25, 2, 1, 5); foe('bollard', 232, 25); for (let y = 20; y < 22; y++) g[y * W + 233] = 21; B(226, 19, 2, 1, 5); foe('gull', 230, 17);
+  B(224, 0, 2, 37); /* low enough to grab with a plain jump */ B(220, 31, 4, 2, 5); /* awning: the way is in, not up the outside */ B(234, 14, 2, 36); B(226, 31, 2, 1, 5); B(232, 25, 2, 1, 5); B(226, 19, 2, 1, 5);
   L.shaft = { x0: 226, x1: 234, floor: 40, top: 14 };
   // Rooftops
   tower(234, 11, 14); item('big', 237, 13); foe('skiver', 241, 14); foe('gull', 246, 6); L.crumbles.push({ x: 248, y: 13, w: 2 });
@@ -140,10 +140,10 @@ const Sim = (() => {
     else if (ket && rooted(p)) p.vx = p.atk.t < 5 && p.atk.k !== 'stomp' ? p.f * (dir ? 1.5 : .5) : 0;
     else { if (dir && !(p.atk && p.atk.k !== 'air')) p.f = dir; p.vx = dir * (p.fast ? U.dash : U.run); }
     // jumping
-    const side = !p.ground && !p.hurt ? (hitBox(S, p.x + 3, p.y - 4, 6, 18) ? 1 : 0) - (hitBox(S, p.x - 3, p.y - 4, 6, 18) ? 1 : 0) : 0; p.wall = side;
+    const side = !p.ground && !p.hurt ? (hitBox(S, p.x + 3, p.y - 4, 6, 18) ? 1 : 0) - (hitBox(S, p.x - 3, p.y - 4, 6, 18) ? 1 : 0) : 0; p.wall = side; if (side) { p.wc = U.wallGrace; p.ws = side; } else if (p.wc) p.wc--; if (p.ground) p.wc = 0;
     if (p.jb && !p.hurt && (!ket || loose(p))) {
       if (p.ground || p.coy) { cancel(S); p.vy = -U.jump; p.jb = p.coy = 0; if (p.dash || (I.dash && p.fast)) p.fast = true; p.dash = 0; p.ground = false; p.rise = true; ev(S, 'jump', p.x, p.y); }
-      else if (side) { p.atk = null; p.vy = -U.kick; p.jb = 0; p.kick = U.kickT; p.fast = !!I.dash; p.air = 0; p.airUsed = false; p.f = side; p.vx = -side * (I.dash ? 3.2 : 1.7); p.rise = true; ev(S, 'kick', p.x + side * 6, p.y - 4, { f: side }); }
+      else if (side || p.wc) { const side = p.wall || p.ws; p.wc = 0; p.atk = null; p.vy = -U.kick; p.jb = 0; p.kick = U.kickT; p.fast = !!I.dash; p.air = 0; p.airUsed = false; p.f = side; p.vx = -side * (I.dash ? 3.2 : 1.7); p.rise = true; ev(S, 'kick', p.x + side * 6, p.y - 4, { f: side }); }
     }
     if (p.rise && !I.jump && p.vy < -1.6) { p.vy = -1.6; p.rise = false; } if (p.vy >= 0) p.rise = false;
     if (p.air) p.vy = 0; else if (p.atk && p.atk.k === 'dive') p.vy = p.atk.t < 5 ? -.6 : 6.8; else { p.vy = Math.min(U.fall, p.vy + U.grav); if (popLive(p) && !p.ground && p.vy > .4 && !p.float) p.vy = .4; else if (p.pop === 1) p.float = !p.ground; }
@@ -153,7 +153,8 @@ const Sim = (() => {
     p.ground = r.ground; if (r.ground) { if (!was && vy0 > 1) { p.land = 6; ev(S, 'land', p.x, p.y); } if (!was && p.atk) { if (p.atk.k === 'dive') { p.atk = { k: 'stomp', t: 0, hit: [] }; ev(S, 'stomp', p.x, p.y); } else if (p.atk.k === 'air' || p.atk.k === 'wall' || p.atk.k === 'rise') p.atk = null; } p.airUsed = p.float = p.spent = false; p.streak = 0; p.kick = 0; if (!p.dash) p.fast = false; p.coy = U.coyote; } else { if (was && p.dash) { p.fast = true; p.dash = 0; } if (p.coy) p.coy--; if (p.vy < 0) p.coy = 0; }
     p.run = p.ground && dir && !p.dash ? p.run + 1 : 0;
     if (S.arena) { const A = S.arena === 1 ? Lv.mid : Lv.end; p.x = clamp(p.x, A.x0 + 6, A.x1 - 6); } p.x = Math.max(8, p.x);
-    if (p.y > Lv.sea + 22) die(S, 'sea'); else if (S.tide !== null && p.y > S.tide + 8) die(S, 'sea'); else if (spiked(p)) die(S, 'spike');
+    if (p.y > Lv.sea + 22) die(S, 'sea'); else if (S.tide !== null && p.y > S.tide + 8) { // the rising sea hurts and throws you back up, and falls back a little
+      p.inv = 0; if (hurt(S, 3, p.x + p.f)) { ev(S, 'splash', p.x, S.tide); if (!p.dead) { p.hurt = 5; p.vy = -7.2; p.y = S.tide; p.ground = false; p.airUsed = p.spent = false; S.tide += 56; } } } else if (spiked(p)) die(S, 'spike');
     for (const c of Lv.crush) { const k = crushAt(c, S.t); if (Math.abs(p.x - (c.x + c.w / 2) * T) > 400) continue; if (k.hit) ev(S, 'stamp', (c.x + 1) * T, c.floor * T); if (k.hot && p.x + 6 > c.x * T + 2 && p.x - 6 < (c.x + c.w) * T - 2 && p.y - tall(p) < (c.top + (c.floor - c.top) * k.d) * T) hurt(S, 6, p.x + p.f); }
   }
 

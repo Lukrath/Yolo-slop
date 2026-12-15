@@ -7,7 +7,7 @@ This repository is public: no personal details, keys or private business content
 - `index.html` front page. Every game gets a card here with a `cover.jpg`.
 - `<game>/` one self-contained folder per game, using relative paths only.
 - `docs/FLOW.md` flowcharts of how work moves and how a hit resolves.
-- `tools/` smoke.py (errors), layout.py (phone overlaps), film.py (attack frames), voices.py (hero lines), hushwater_play.py (Hushwater's rules end to end), clodhop_world.js (island, light, saves), clodhop_play.py (Clodhop in a browser, with touches), clodhop_two.py (two players), hunt.js (Hushwater difficulty), rain_play.js (Rainbreaker's jumps, cancels and boss difficulty), rain_screens.py (its screens by touch), rain_film.py (its pose sheets), rain_cover.py (its cover and icons).
+- `tools/` smoke.py (errors), layout.py (phone overlaps), film.py (attack frames), voices.py (hero lines), hushwater_play.py (Hushwater's rules end to end), clodhop_world.js (island, light, saves), clodhop_play.py (Clodhop in a browser, with touches), clodhop_two.py (two players), hunt.js (Hushwater difficulty), rain_play.js (Rainbreaker's jumps, cancels and boss difficulty), rain_screens.py (its screens by touch), rain_pad.py (its controller support), rain_film.py (its pose sheets), rain_cover.py (its cover and icons).
 
 ## Status lives in a Google Sheet, not here
 Sheet "YOLO Slop status" in the Drive folder `yolo-slop`. Its ID is in the Claude project doc `claude/status-sheet.md`; never write the ID or an account name in this repository.
@@ -68,6 +68,8 @@ Block sandbox for children: no goals, harm or monsters. Loaded in this order: th
 - Boss rooms start only when the hero is inside, not above. Walls beside a section that must not be skipped run up to row 0. After moving walls: `rain_play.js skips`.
 - `art.js` draws every sprite in code and remembers it. `sound.js` makes all sound and both tunes.
 - After changing movement or the stage: `node tools/rain_play.js route`. After touching `CUT` or the blade: `node tools/rain_play.js tech`; perfect dash cancels must out-damage mashing. After changing a boss: `mid` and `end`, for both heroes. Target for `end`: sharp 85% or more, sloppy 5 to 40%.
-- `?boss` on the address shows the Boss only button straight away. Painted arrows in the Drain show the wall-to-wall way; its hanging wall must stay low enough to grab with a plain jump.
+- Wall kicks still work `TUNE.wallGrace` frames after leaving a wall, because people steer off and jump together. The Drain's sea costs 3 health and throws the hero up; it does not kill outright. After touching either: `rain_play.js climb` (average must make it half the time or more).
+- Controllers: `gamepad()` in game.js plays and works every menu; `data-pad` labels follow the pad in use. Any key, click or touch switches back. Test with `python3 tools/rain_pad.py`.
+- `?boss` or `?sea` on the address shows a button straight to the boss or the sea climb. Painted arrows in the Drain show the wall-to-wall way; its hanging wall must stay low enough to grab with a plain jump.
 - Test hooks: `window.__k` with `two: true` (2D), `tick()` is one step, `S` is the live state.
 - Save key: `rainbreaker-save-1` (best time and rank per hero, chosen hero, settings, whether the boss was reached).
