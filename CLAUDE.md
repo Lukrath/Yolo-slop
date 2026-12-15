@@ -6,9 +6,14 @@ This repository is public: no personal details, keys or private business content
 ## Layout
 - `index.html` front page. Every game gets a card here with a `cover.jpg`.
 - `<game>/` one self-contained folder per game, using relative paths only.
-- `STATUS.md` what is done, unchecked and next. Read it first; keep it current.
 - `docs/FLOW.md` flowcharts of how work moves and how a hit resolves.
 - `tools/` smoke.py (errors), layout.py (phone overlaps), film.py (attack frames), voices.py (hero lines).
+
+## Status lives in a Google Sheet, not here
+Sheet "YOLO Slop status" in the Drive folder `yolo-slop`. Its ID is in the Claude project doc `claude/status-sheet.md`; never write the ID or an account name in this repository.
+- Start with `Now!A1:B13` only. For one item, read the IDs in `Items!A2:A300`, then just that row.
+- Change Status and Updated on the existing row. New items take the next ID on the next empty row. One `Log` row per release.
+- If the sheet cannot be opened, say so and carry on. Do not recreate it or start a status file here.
 
 ## Skills (`.claude/skills/`)
 Use the matching one without being asked: `new-game`, `feel`, `voices`, `ship`, `handoff`.

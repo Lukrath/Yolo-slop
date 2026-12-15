@@ -14,7 +14,7 @@ flowchart TD
   F --> G
   G --> H[Playtest on computer and iPhone]
   H -->|Notes in one list| A
-  H -->|Happy, or chat is long| I[handoff: update STATUS.md]
+  H -->|Happy, or chat is long| I[handoff: update the status sheet]
   I --> J[Fresh chat for the next big thing]
 ```
 
