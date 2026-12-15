@@ -19,6 +19,10 @@ A block-building sandbox on a floating island. Dig, build, bounce and fly, with 
 
 A hard 2D pixel-art action platformer with two heroes. Pim charges and shoots a lightning umbrella and knocks shots back. Ketch fights up close with a blade and can cancel swings into dashes and jumps. Everything on screen and every sound is made by code.
 
+## Clatterfield
+
+One cook against hundreds of enchanted kettles, in 3D. Six finishers, five hearths to relight, three officers and a turnip army on your side. All models and sounds are made by code. Fonts: Bowlby One and Alegreya Sans (SIL Open Font License, in `font-LICENSE.txt`).
+
 ## Put it online with GitHub Pages
 Settings > Pages > Deploy from a branch > `main`, folder `/ (root)`.
 

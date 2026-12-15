@@ -7,7 +7,7 @@ This repository is public: no personal details, keys or private business content
 - `index.html` front page. Every game gets a card here with a `cover.jpg`.
 - `<game>/` one self-contained folder per game, using relative paths only.
 - `docs/FLOW.md` flowcharts of how work moves and how a hit resolves.
-- `tools/` smoke.py (errors), layout.py (phone overlaps), film.py (attack frames), voices.py (hero lines), hushwater_play.py (Hushwater's rules end to end), clodhop_world.js (island, light, saves), clodhop_play.py (Clodhop in a browser, with touches), clodhop_two.py (two players), hunt.js (Hushwater difficulty), rain_play.js (Rainbreaker's jumps, cancels and boss difficulty), rain_screens.py (its screens by touch), rain_pad.py (its controller support), rain_film.py (its pose sheets), rain_cover.py (its cover and icons).
+- `tools/` smoke.py (errors), layout.py (phone overlaps), film.py (attack frames), voices.py (hero lines), hushwater_play.py (Hushwater's rules end to end), clodhop_world.js (island, light, saves), clodhop_play.py (Clodhop in a browser, with touches), clodhop_two.py (two players), hunt.js (Hushwater difficulty), rain_play.js (Rainbreaker's jumps, cancels and boss difficulty), rain_screens.py (its screens by touch), rain_pad.py (its controller support), rain_film.py (its pose sheets), rain_cover.py (its cover and icons), clatter_play.js (whole Clatterfield battles without a screen), clatter_touch.py (its thumbs), clatter_film.py (its attacks as strips of frames).
 
 ## Status lives in a Google Sheet, not here
 Sheet "YOLO Slop status" in the Drive folder `yolo-slop`. Its ID is in the Claude project doc `claude/status-sheet.md`; never write the ID or an account name in this repository.
@@ -73,3 +73,14 @@ Block sandbox for children: no goals, harm or monsters. Loaded in this order: th
 - `?boss` or `?sea` on the address shows a button straight to the boss or the sea climb. Painted arrows in the Drain show the wall-to-wall way; its hanging wall must stay low enough to grab with a plain jump.
 - Test hooks: `window.__k` with `two: true` (2D), `tick()` is one step, `S` is the live state.
 - Save key: `rainbreaker-save-1` (best time and rank per hero, chosen hero, settings, whether the boss was reached).
+
+## Clatterfield (`clatterfield/`)
+3D one-against-hundreds battle. Loaded in this order: three.min.js, world.js, sim.js, body.js, sound.js, game.js.
+- `world.js` the valley (north is -z): hearths, patrols, roads, solid things. `sim.js` all rules. Both are pure logic and run in node. What happened each step is in `S.ev`; game.js turns that into sound and effects.
+- `MOVES` in sim.js is the one description of each swing: pose keys, hits, cancel time. body.js draws the pose and the steam trail from it and the sim lands the hit from it. `H0` to `H5` are the finishers after 0 to 5 swings. Spinning moves carry on past 360 degrees and the body turns with them (`spin`).
+- Crowd: only `EASE.tok` kettles may attack at once, the rest circle. Flying kettles knock over others. Grunts die on landing, not on the hit, so the count goes up as they clatter down.
+- Officers (`OFF`, `ATK`): every blow is painted on the ground first (`S.tele`) and lands when it fills. The blue bar under their health fills with hits; full means dizzy and 1.8 times damage.
+- `body.js`: one material, colours and shine live in the mesh corners. The crowd is two instanced meshes moved on the graphics chip. `Body.lod` thins out crowd models (phones use less). Phones also get fewer kettles (`CAP`) and the picture gets coarser by itself if it runs slowly.
+- Hearth fires and flags stand at `W.FIRE`, off to one side, so they never hide a fight.
+- After changing rules: `node tools/clatter_play.js 6`. Every battle must be won. The bot is faster than a person; Boil takes it 5 to 6 minutes. A masher should be knocked out 0 times on Simmer.
+- Save key: `clatterfield-save-1` (settings, chosen heat, best rank per heat).
