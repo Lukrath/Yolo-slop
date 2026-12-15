@@ -4,6 +4,7 @@
 const T = 16;
 // Ketch's cuts. The blade is live from frame a to b, the next cut may start at link, and it is over at n.
 // From frame a+1 a dash, jump or rising cut may CANCEL what is left. arc = blade angle from..to, box = reach [back, front, top, bottom].
+const BUCK = { n: 36, live: 16, w: 38, tall: 120 }; // a boss's answer to pogoing: warns for n - live frames, then shocks the space above it
 const CUT = {
   c1: { a: 3, b: 7, n: 18, link: 9, dmg: 2, arc: [-135, 48], box: [-8, 41, -38, 2] }, c2: { a: 3, b: 7, n: 19, link: 10, dmg: 2, arc: [70, -112], box: [-8, 43, -42, 2] }, c3: { a: 6, b: 11, n: 32, link: 99, dmg: 5, arc: [-215, 62], box: [-14, 52, -54, 4], heavy: 1 },
   dash: { a: 2, b: 8, n: 17, link: 10, dmg: 3, arc: [-178, 22], box: [-10, 50, -32, 2] }, air: { a: 2, b: 8, n: 15, link: 12, dmg: 2, arc: [-150, 85], box: [-14, 41, -46, 14] }, wall: { a: 2, b: 7, n: 14, link: 12, dmg: 2, arc: [-150, 50], box: [-4, 42, -40, 6] },
@@ -29,14 +30,14 @@ const Lv = (() => {
   tower(106, 64, 44); B(112, 34, 26, 4, 5); item('life', 125, 34); foe('skiver', 109, 44);
   [[115, 0], [120, 70], [126, 30]].forEach(([x, ph]) => L.crush.push({ x, ph, w: 2, top: 38, floor: 44 })); g[43 * W + 118] = 20; B(123, 43, 2, 1, 20); foe('skiver', 130, 44); item('big', 134, 43);
   L.checks.push({ x: 2, y: 44 }, { x: 133, y: 44 });
-  B(136, 28, 24, 2, 5); B(136, 30, 2, 8, 5); B(158, 30, 2, 8, 5); L.gates.push({ x: 137, y0: 38, y1: 44 }, { x: 158, y0: 38, y1: 44 });
+  B(133, 34, 3, 4, 0); /* drop back in from the roof */ B(136, 0, 2, 38, 5); /* too tall to climb over */ B(138, 28, 22, 2, 5); B(158, 30, 2, 8, 5); L.gates.push({ x: 137, y0: 38, y1: 44 }, { x: 158, y0: 38, y1: 44 });
   item('ribs', 164, 44); L.checks.push({ x: 161, y: 44 });
   // The Blow: wide gaps, and wind that shoves you back
   tower(181, 6, 44); foe('bollard', 185, 44); foe('gull', 177, 35); L.gusts.push({ x0: 186, x1: 218, dir: -1 });
   tower(195, 3, 42, 5); foe('gull', 193, 35); tower(206, 4, 42); foe('lobber', 208, 42); foe('gull', 203, 34); L.movers.push({ x0: 212, x1: 212, y0: 44, y1: 37, w: 3, per: 200 });
   tower(217, 19, 40); L.checks.push({ x: 219, y: 40 }); item('big', 221, 39);
   // The Drain: climb, the sea is coming up behind you
-  B(224, 4, 2, 31); B(234, 14, 2, 36); B(226, 31, 2, 1, 5); for (let y = 27; y < 29; y++) g[y * W + 226] = 22; for (let y = 35; y < 37; y++) g[y * W + 233] = 21; B(232, 25, 2, 1, 5); foe('bollard', 232, 25); for (let y = 20; y < 22; y++) g[y * W + 233] = 21; B(226, 19, 2, 1, 5); foe('gull', 230, 17);
+  B(224, 0, 2, 35); B(234, 14, 2, 36); B(226, 31, 2, 1, 5); for (let y = 27; y < 29; y++) g[y * W + 226] = 22; for (let y = 35; y < 37; y++) g[y * W + 233] = 21; B(232, 25, 2, 1, 5); foe('bollard', 232, 25); for (let y = 20; y < 22; y++) g[y * W + 233] = 21; B(226, 19, 2, 1, 5); foe('gull', 230, 17);
   L.shaft = { x0: 226, x1: 234, floor: 40, top: 14 };
   // Rooftops
   tower(234, 11, 14); item('big', 237, 13); foe('skiver', 241, 14); foe('gull', 246, 6); L.crumbles.push({ x: 248, y: 13, w: 2 });
@@ -100,12 +101,16 @@ const Sim = (() => {
   const cancel = S => { const p = S.p; if (p.atk && p.atk.t < CUT[p.atk.k].n - 2) ev(S, 'cancel', p.x, p.y - 14); p.atk = null; };
   function blade(S, q, dir) {
     const p = S.p; p.fb = q.fire ? 8 : Math.max(0, p.fb - 1); p.sb = q.pop ? 8 : Math.max(0, p.sb - 1); if (p.atk && ++p.atk.t >= CUT[p.atk.k].n) p.atk = null; const a = p.atk, c = a && CUT[a.k], on = p.ground || p.coy;
-    if (p.sb && loose(p) && !(a && (a.k === 'rise' || a.k === 'dive'))) { if (on) { if (dir) p.f = dir; cancel(S); p.vy = -5.9; p.ground = false; p.coy = p.dash = 0; p.rise = false; p.mov = -1; swing(S, 'rise'); } else if (!p.wall || !dir) { cancel(S); p.air = p.kick = 0; p.fast = false; swing(S, 'dive'); } }
+    if (p.sb && loose(p) && !(a && (a.k === 'rise' || a.k === 'dive'))) { if (on) { if (dir) p.f = dir; cancel(S); p.vy = -5.9; p.ground = false; p.coy = p.dash = 0; p.rise = false; p.mov = -1; swing(S, 'rise'); } else if ((!p.wall || !dir) && !p.spent) { cancel(S); p.air = p.kick = 0; p.fast = false; swing(S, 'dive'); } }
     else if (p.fb && (!a || a.t >= c.link)) { if (on) { if (dir) p.f = dir; if (p.dash && dir) swing(S, 'dash'); else { p.dash = 0; swing(S, a && a.k === 'c1' ? 'c2' : a && a.k === 'c2' ? 'c3' : 'c1'); } } else swing(S, p.slide0 ? 'wall' : 'air'); }
   }
   function cut(S) {
     const p = S.p, a = p.atk; if (!a) return; const c = CUT[a.k]; if (a.t < c.a || a.t > c.b) return; const f = a.k === 'wall' ? -p.f : p.f, x0 = p.x + (f > 0 ? c.box[0] : -c.box[1]), x1 = p.x + (f > 0 ? c.box[1] : -c.box[0]), y0 = p.y + c.box[2], y1 = p.y + c.box[3];
     for (const e of S.foes) { const d = FOE[e.k]; if (!e.on || e.gone || a.hit.includes(e.i) || e.x + d.w < x0 || e.x - d.w > x1 || e.y < y0 || e.y - d.h > y1) continue; if (e.boss && e.iv) continue; a.hit.push(e.i); const hx = clamp(p.x + f * 26, e.x - d.w, e.x + d.w), hy = clamp(p.y - (a.k === 'dive' ? 0 : 16), e.y - d.h, e.y), ok = strike(S, e, c.dmg, hx, hy, c.heavy, true); if (ok) { S.stop = Math.max(S.stop, c.heavy ? 5 : 3); e.stun = e.boss ? 0 : 12; ev(S, 'gash', hx, hy, { f, c: a.k }); }
+      // a shut shell throws you off, with no safe frames and no second dive until you land
+      if (a.k === 'dive' && e.boss && !ok) { const s = p.x < e.x ? -1 : 1; p.atk = null; p.vy = -3.2; p.vx = s * 2.9; p.kick = 18; p.f = -s; p.fast = false; p.spent = true; S.stop = Math.max(S.stop, 4); ev(S, 'clang', p.x, p.y, { f: s }); break; }
+      // bosses put up with one bounce. From the second without landing, they shock whatever is above them
+      if (a.k === 'dive' && e.boss) { p.streak = (p.streak || 0) + 1; if (p.streak >= 2 && !e.buck && !['dizzy', 'stun', 'rest'].includes(e.st)) { e.buck = BUCK.n; ev(S, 'bristle', e.x, e.y - d.h); } }
       if (a.k === 'dive') { p.vy = -4.7; p.atk = null; p.airUsed = false; p.bounce = 6; p.inv = Math.max(p.inv, 12); break; } }
     for (const s of S.shots) if (!s.own && !s.solid && s.x + s.r > x0 && s.x - s.r < x1 && s.y + s.r > y0 && s.y - s.r < y1) { s.life = 0; if (s.k === 'claw' && S.boss) S.boss.off = false; ev(S, 'clip', s.x, s.y); S.stop = Math.max(S.stop, 2); }
   }
@@ -143,7 +148,7 @@ const Sim = (() => {
     if (side && dir === side && p.vy > 0 && !p.kick && !p.air && p.atk?.k !== 'dive') { if (p.atk && p.atk.k !== 'wall') p.atk = null; p.wasSlide = 1; p.vy = Math.min(p.vy, U.slide); p.slide = side; p.f = side; p.fast = false; p.airUsed = false; }
     const w = gustAt(S, p.x), keep = p.vx; if (w && w.on && !p.slide) p.vx += w.dir * (p.ground ? .45 : .75);
     const was = p.ground, r = move(S, p, 6, p.hurt ? 26 : 28, true); p.vx = r.wall ? 0 : keep; p.mov = r.mov; if (r.wall && (p.air || p.dash)) p.air = p.dash = 0;
-    p.ground = r.ground; if (r.ground) { if (!was && vy0 > 1) { p.land = 6; ev(S, 'land', p.x, p.y); } if (!was && p.atk) { if (p.atk.k === 'dive') { p.atk = { k: 'stomp', t: 0, hit: [] }; ev(S, 'stomp', p.x, p.y); } else if (p.atk.k === 'air' || p.atk.k === 'wall' || p.atk.k === 'rise') p.atk = null; } p.airUsed = p.float = false; p.kick = 0; if (!p.dash) p.fast = false; p.coy = U.coyote; } else { if (was && p.dash) { p.fast = true; p.dash = 0; } if (p.coy) p.coy--; if (p.vy < 0) p.coy = 0; }
+    p.ground = r.ground; if (r.ground) { if (!was && vy0 > 1) { p.land = 6; ev(S, 'land', p.x, p.y); } if (!was && p.atk) { if (p.atk.k === 'dive') { p.atk = { k: 'stomp', t: 0, hit: [] }; ev(S, 'stomp', p.x, p.y); } else if (p.atk.k === 'air' || p.atk.k === 'wall' || p.atk.k === 'rise') p.atk = null; } p.airUsed = p.float = p.spent = false; p.streak = 0; p.kick = 0; if (!p.dash) p.fast = false; p.coy = U.coyote; } else { if (was && p.dash) { p.fast = true; p.dash = 0; } if (p.coy) p.coy--; if (p.vy < 0) p.coy = 0; }
     p.run = p.ground && dir && !p.dash ? p.run + 1 : 0;
     if (S.arena) { const A = S.arena === 1 ? Lv.mid : Lv.end; p.x = clamp(p.x, A.x0 + 6, A.x1 - 6); } p.x = Math.max(8, p.x);
     if (p.y > Lv.sea + 22) die(S, 'sea'); else if (S.tide !== null && p.y > S.tide + 8) die(S, 'sea'); else if (spiked(p)) die(S, 'spike');
@@ -203,6 +208,7 @@ const Sim = (() => {
     for (const f of S.foes) {
       if (f.gone) continue; const d = FOE[f.k], dx = Math.abs(p.x - f.x), dy = Math.abs(p.y - f.y); if (!f.on) { if (dx < 250 && dy < 230) { f.on = true; f.t = 0; } else continue; } if (!f.boss && (dx > 420 || dy > 420)) continue;
       f.t++; if (f.flash) f.flash--; if (f.iv) f.iv--; if (f.stun) { f.stun--; if (f.k !== 'bollard') f.t--; } else if (!d0) AI[f.k](S, f, p);
+      if (f.buck) { f.buck--; if (f.buck === BUCK.live) ev(S, 'shock', f.x, f.y - d.h); if (f.buck < BUCK.live && !p.dead && Math.abs(p.x - f.x) < BUCK.w && p.y < f.y - d.h + 16 && p.y > f.y - d.h - BUCK.tall) hurt(S, 4, f.x); }
       if (!p.dead && !S.done && Math.abs(p.x - f.x) < d.w + 4 && p.y > f.y - d.h + 3 && p.y - tall(p) < f.y - 1) {
         if (popLive(p) && !f.boss) { if (!f.bumped) { f.bumped = true; ev(S, 'parry', p.x + p.f * 12, p.y - 16); S.stop = 5; p.inv = Math.max(p.inv, 16); p.charge = U.c2; p.gift = true; strike(S, f, 3, f.x, f.y - 8, true); } } else hurt(S, d.dmg, f.x);
       } else f.bumped = false;
@@ -234,11 +240,11 @@ const Sim = (() => {
     if (p.dead) return; Lv.items.forEach((o, i) => { if (!S.taken[i] && Math.abs(p.x - o.x) < 15 && Math.abs(p.y - 10 - (o.y - 8)) < 24) { if (o.k === 'big' && p.hp === U.hp) return; S.taken[i] = 1; grab(o.k, o.x, o.y - 8); } });
     for (const d of S.drops) { d.t++; d.vy = Math.min(3, d.vy + .15); if (!hitBox(S, d.x, d.y + d.vy, 4, 8)) d.y += d.vy; else d.vy = 0; if (Math.abs(p.x - d.x) < 14 && Math.abs(p.y - 10 - d.y) < 22) { d.t = 999; grab(d.k, d.x, d.y); } } S.drops = S.drops.filter(d => d.t < 420);
     Lv.checks.forEach((c, i) => { if (i > S.check && p.x > c.x * T && Math.abs(p.y - c.y * T) < 80 && (i !== 2 || S.midDone)) { S.check = i; ev(S, 'check', c.x * T, c.y * T); } });
-    if (!S.arena && !S.midDone && p.x > 140 * T && p.x < 158 * T) { S.arena = 1; S.gate[0] = 1; spawn(S, 'clench', Lv.mid.x0 + 220, Lv.mid.floor - 240); }
-    if (!S.arena && p.x > 282 * T && !S.done) { S.arena = 2; S.gate[2] = 1; spawn(S, 'hull', Lv.end.x0 + 244, Lv.end.floor - 260); }
+    if (!S.arena && !S.midDone && p.x > 140 * T && p.x < 158 * T && p.y > 30 * T) { S.arena = 1; S.gate[0] = 1; spawn(S, 'clench', Lv.mid.x0 + 220, Lv.mid.floor - 240); }
+    if (!S.arena && p.x > 282 * T && p.y > 2 * T && !S.done) { S.arena = 2; S.gate[2] = 1; spawn(S, 'hull', Lv.end.x0 + 244, Lv.end.floor - 260); }
     const q = Lv.shaft; if (p.x > q.x0 * T && p.x < q.x1 * T && p.y < (q.floor + 1) * T) { if (S.tide === null) { S.tide = (q.floor + 7) * T; ev(S, 'tide', p.x, S.tide); } } else if (p.x > q.x1 * T) S.tideStop = true; if (S.tide !== null) { S.tide = Math.max((q.top + 3) * T, Math.min(S.tide - U.tide, p.x < q.x1 * T ? p.y + 200 : 1e9)); }
   }
-  const spawn = (S, k, x, y) => { const f = { k, i: 900, x, y, hp: FOE[k].hp * (S.who === 'ketch' ? 1.75 : 1), max: FOE[k].hp * (S.who === 'ketch' ? 1.75 : 1), f: -1, t: 0, st: 'in', on: true, flash: 0, vx: 0, vy: 0, boss: true }; S.foes.push(f); S.boss = f; ev(S, 'boss', x, y, { who: k }); };
+  const spawn = (S, k, x, y) => { const f = { k, i: 900, x, y, hp: FOE[k].hp * (S.who === 'ketch' ? 1.6 : 1), max: FOE[k].hp * (S.who === 'ketch' ? 1.6 : 1), f: -1, t: 0, st: 'in', on: true, flash: 0, vx: 0, vy: 0, boss: true }; S.foes.push(f); S.boss = f; ev(S, 'boss', x, y, { who: k }); };
 
   function step(S, I) {
     const v = S.prev, q = S.q; for (const k of ['jump', 'fire', 'dash', 'pop']) if (I[k] && !v[k]) q[k] = true; if (!I.fire && v.fire) q.rel = true; S.prev = { ...I };
@@ -250,4 +256,4 @@ const Sim = (() => {
   const rank = S => { const n = S.falls * 3 + S.conts * 6 + S.hits * .5 + Math.max(0, S.time / 3600 - 4) * 2; return n <= 2 ? 'S' : n <= 8 ? 'A' : n <= 18 ? 'B' : n <= 36 ? 'C' : 'D'; };
   return { fresh, place, cont, step, moverAt, crushAt, gustAt, popLive, tall, rank, cell, FOE, solid };
 })();
-if (typeof module !== 'undefined') module.exports = { T, TUNE, CUT, Lv, Sim };
+if (typeof module !== 'undefined') module.exports = { T, TUNE, CUT, BUCK, Lv, Sim };
