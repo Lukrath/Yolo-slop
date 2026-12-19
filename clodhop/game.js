@@ -63,7 +63,7 @@ function apply(x, y, z, v, who = 'me') {
   if (who === 'me' || who === 'friend' && Math.hypot(x - P.pos.x, y - P.pos.y, z - P.pos.z) < 26) { if (v) { Snd.put(BLOCKS[v].s); crumble(x, y, z, v, 4); } else { Snd.dig(BLOCKS[old].s); crumble(x, y, z, old, 12); } }
   if (who === 'me') { P.swing = 1; v ? G.put++ : G.dug++; Net.edit(x, y, z, v); } return true;
 }
-const ndc = new V3(); function look(sx, sy, wet) { cam.updateMatrixWorld(); const o = cam.position, d = sx == null ? cam.getWorldDirection(ndc) : ndc.set(sx / innerWidth * 2 - 1, 1 - sy / innerHeight * 2, .5).unproject(cam).sub(o).normalize(); return world.ray([o.x, o.y, o.z], [d.x, d.y, d.z], REACH, wet); }
+const ndc = new V3(); function look(sx, sy, wet) { cam.updateMatrixWorld(); const o = cam.position, d = sx == null ? cam.getWorldDirection(ndc) : ndc.set(sx / innerWidth * 2 - 1, 1 - sy / shown * 2, .5).unproject(cam).sub(o).normalize(); return world.ray([o.x, o.y, o.z], [d.x, d.y, d.z], REACH, wet); }
 const inBody = (x, y, z) => x < P.pos.x + HW && x + 1 > P.pos.x - HW && z < P.pos.z + HW && z + 1 > P.pos.z - HW && y < P.pos.y + TALL && y + 1 > P.pos.y + .001;
 function dig(sx, sy) { const h = look(sx, sy); return !!h && apply(...h.hit, 0); }
 function build(sx, sy) { const v = G.bar[G.sel], h = look(sx, sy, v !== 13); if (!h) return false; if (h.v === 13) h.front = h.hit; if (!inside(...h.front)) { say('That is as far as the island goes.', 2); Snd.play('no'); return false; } if (SOLID[v] && (inBody(...h.front) || Net.inFriend(...h.front))) return false; return apply(...h.front, v); }
@@ -130,9 +130,12 @@ function tick(dt) {
   const M = crumbMatrix; let last = 0; bits.forEach((b, j) => { if (b.t > 0) { b.t -= dt; b.b -= 16 * dt; b.x += b.a * dt; b.y += b.b * dt; b.z += b.c * dt; } const s = b.t > 0 ? b.s * Math.min(1, b.t * 5) : 0; M.makeScale(s, s, s).setPosition(b.x, b.y, b.z); crumbs.setMatrixAt(j, M); if (s) last = j + 1; }); crumbs.count = last; crumbs.instanceMatrix.needsUpdate = true;
 }
 const crumbMatrix = new THREE.Matrix4();
-function size() { gl.setPixelRatio(sharp); gl.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 82 : 72; cam.updateProjectionMatrix(); }
+// iPhone Safari can hide its toolbar but keep pinning fixed things to the shorter screen, leaving a strip at the bottom.
+// So everything hangs from the top and takes its height from here: the tallest the browser says is visible.
+let shown = 0; function screenH() { const v = window.visualViewport; return Math.ceil(Math.max(innerHeight, v ? v.height : 0)); }
+function size() { const h = screenH(); if (h !== shown) { shown = h; document.documentElement.style.setProperty('--vh', h + 'px'); } if (scrollY || scrollX) scrollTo(0, 0); gl.setPixelRatio(sharp); gl.setSize(innerWidth, h, false); cam.aspect = innerWidth / h; cam.fov = cam.aspect < 1 ? 82 : 72; cam.updateProjectionMatrix(); }
 function render() { Art.sky.position.copy(cam.position); gl.clear(); gl.render(scene, cam); }
-addEventListener('resize', size); size(); let then = 0;
+addEventListener('resize', size); window.visualViewport?.addEventListener('resize', size); addEventListener('orientationchange', () => [100, 400, 900].forEach(t => setTimeout(size, t))); addEventListener('pageshow', size); size(); let then = 0;
 function loop(now) { requestAnimationFrame(loop); const raw = (now - then) / 1000; then = now; if (G.manual) return; tick(Math.max(0, raw)); render(); Snd.frame();
   if (G.mode === 'play' && raw < .2) { slow = slow * .97 + (raw > 1 / 42 ? .03 : 0); if (slow > .6 && sharp > 1) { sharp = Math.max(1, sharp - .25); slow = 0; size(); } } }   // softens the picture a little if the device cannot keep up
 
