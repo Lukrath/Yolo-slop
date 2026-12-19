@@ -50,12 +50,14 @@ First-person horror. Loaded in this order: three.min.js, map.js, brain.js, world
 - Save key: `hushwater-save-1` (best times, settings, and `habits`: which hiding places you favour; it checks those more).
 
 ## Clodhop (`clodhop/`)
-Block sandbox for children: no goals, harm or monsters. Loaded in this order: three.min.js, world.js, art.js, sound.js, net.js, game.js (peerjs.min.js loads only when someone presses Together).
-- `world.js` pure logic, runs in node: BLOCKS, terrain from a seed, light, chunk surfaces, `ray`, save packing. The island is 192 x 192 x 64, drawn in 16 x 16 columns. `set` relights only the 17 x 17 columns around a change.
-- Block numbers are saved: add new ones at the end only. Terrain recipe 1 must never change, because saves hold only the seed and the changes. For new terrain add a recipe 2. `tools/clodhop_world.js` guards this. No sin, pow or exp in terrain: every device must grow the same island.
-- `art.js` paints the tiles and holds the shaders. `sound.js` generates all sound.
+Block sandbox for children: no goals, harm or monsters. Loaded in this order: three.min.js, world.js, art.js, sound.js, builds.js, net.js, game.js (peerjs.min.js loads only when someone presses Together).
+- `world.js` pure logic, runs in node: BLOCKS, terrain from a seed, light, chunk surfaces, `ray`, save packing. Each island has a recipe: 1 is 192 x 192 x 64 (older saves), 2 is 960 x 960 x 64 (new islands). `useSize` sets W and friends for the open island. Recipe 2 grows with `terrain()` then `glow()` (light in 32-wide strips, equal to lighting all at once), a slice at a time. `set` relights the 17 x 17 columns around a change, `setMany` a whole build at once. Don't allocate inside `set` or `mesh`: they run thousands of times.
+- Only chunks within `FAR` of the player are drawn (`stream` in game.js, nearest first); far ones are let go. Phones draw 9 chunks out, laptops 12.
+- Block numbers are saved: add new ones at the end only. Terrain recipes 1 and 2 must never change, because saves hold only the seed and the changes. For new terrain add a recipe 2. `tools/clodhop_world.js` guards recipe 1, and checks recipe 2 is the same twice. No sin, pow or exp in terrain: every device must grow the same island.
+- `art.js` paints the 16 x 16 pixel tiles (our own patterns, a classic blocky look) and holds the shaders.
+- `builds.js` BUILDS: ready-made builds as small grids (0 means air, so placing clears the space). Front is z = 0, facing the player. Keep widths and depths odd. game.js shows a see-through ghost, R or Turn rotates, placing goes through `applyMany` and can be undone. `sound.js` generates all sound.
 - `game.js` `apply(x, y, z, block, who)` is the only way blocks change in play. The friend's changes go through it too.
-- `net.js` two players. The host has the last word and echoes every change; the guest ignores echoes for cells it is still waiting on. Raise PROTO if the messages change. A copy changed alone (`solo`) is never overwritten: it is kept as "(mine)". `share` marks copies of the same island. Never add text, names or chat.
+- `net.js` two players. The host has the last word and echoes every change; the guest ignores echoes for cells it is still waiting on. Raise PROTO if the messages change (now 2: batches `m` carry builds). A copy changed alone (`solo`) is never overwritten: it is kept as "(mine)". `share` marks copies of the same island. Never add text, names or chat.
 - Save keys: `clodhop-save-1` (settings and the list of islands) and `clodhop-isle-<id>` (one island each).
 - Next: blocks that react (flowing water, falling sand, balloon blocks).
 

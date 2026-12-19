@@ -39,6 +39,11 @@ with sync_playwright() as p:
     A.evaluate("() => { const k = __k, w = k.world, [x, y, z] = O; for (let a = -8; a < 9; a++) for (let b = -8; b < 9; b++) for (let c = 0; c < 8; c++) k.apply(x + a, 56 + c, z + b, c ? 0 : 1); k.P.pos.set(x + .5, 57, z + 2.5); k.P.yaw = 0; k.P.pitch = -.12; k.P.vy = 0; }"); same('a big build arrives whole')
     B.evaluate("([x, y, z]) => { const P = __k.P; P.pos.set(x + 1.2, 57, z - 1.5); P.yaw = Math.PI + .3; P.pitch = 0; P.vy = 0; }", A.evaluate('O')); run(B, 10); run(A, 10); time.sleep(.4); run(A, 40); run(B, 40); shot(A, 'near'); shot(B, 'nearphone'); A.evaluate('__k.P.yaw = 2.4'); run(A, 5); ok('badge shows when the friend is out of view', A.is_visible('#pal')); shot(A, 'badge')
     B.evaluate('__k.P.pos.set(30, 60, 30); __k.P.fly = true'); time.sleep(.3); run(A, 60); A.keyboard.press('p'); A.click('#visit'); run(A, 2); ok('go to friend', abs(A.evaluate('__k.P.pos.x') - 30) < 1)
+    # builds: the phone places a castle, the laptop a big house at the same time, then the phone takes its castle away again
+    n0 = A.evaluate('__k.world.edits.size'); B.evaluate("([x, y, z]) => { const k = __k; k.P.pos.set(x + .5, 57, z + 12.5); k.P.yaw = 0; k.P.pitch = -.5; k.P.fly = true; k.tick(1 / 60); k.startBuild(4); k.tick(1 / 60); k.placeBuild(); }", A.evaluate('O'))
+    A.evaluate("() => { const k = __k, [x, y, z] = O; k.P.pos.set(x - 20.5, 57, z + 12.5); k.P.yaw = 0; k.P.pitch = -.5; k.P.fly = true; k.tick(1 / 60); k.startBuild(1); k.tick(1 / 60); k.placeBuild(); }")
+    same('two builds at once arrive whole on both'); ok('the castle reached the laptop', A.evaluate('__k.world.edits.size') > n0 + 1500, A.evaluate('__k.world.edits.size') - n0)
+    B.evaluate('__k.undoBuild()'); same('undo reaches the other device')
     # the connection drops while both keep building, then comes back by itself
     B.evaluate('__k.Net.test.cut()'); B.wait_for_function("__k.Net.state === 'lost'"); A.wait_for_function("__k.Net.state === 'waiting'", timeout=10000)
     A.evaluate('for (let i = 0; i < 30; i++) __k.apply(40 + i, 58, 40, 8)'); B.evaluate('for (let i = 0; i < 30; i++) __k.apply(40 + i, 60, 40, 12)'); B.wait_for_function("__k.Net.state === 'live'", timeout=40000); same('both builds survive a dropped connection'); ok('nothing lost', A.evaluate('__k.world.get(50, 58, 40) === 8 && __k.world.get(50, 60, 40) === 12'))

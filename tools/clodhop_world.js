@@ -19,5 +19,13 @@ for (let x = 0; x < 2; x++) w.set(x * 191, x * 63, x * 191, 24);
 const p = w.pack(), c = new World(42); c.unpack(p); ok('save and load gives the same island', sum(c.b) === sum(w.b) && c.edits.size === w.edits.size, `${w.edits.size} changes, ${p.length} letters`);
 let threw = 0; try { new World(42).unpack(btoa('\x05\xc8')); } catch { threw = 1; } ok('damaged save is refused', threw);
 // Recipe 1 must never change, or saved islands scramble
-const RECIPE1 = '4b5e96b4fb'; ok('terrain recipe 1 is unchanged', sum(new World(42).b) === RECIPE1, sum(new World(42).b));
+// Recipe 2: the big island. Same seed must give the same island; lighting it in strips must equal lighting it whole; a build relights correctly.
+{ const M = require('../clodhop/world.js'), [a, ta] = time(() => new World(5, 2).growAll()), b = new World(5, 2).growAll(); ok(`big island ${M.W} wide, twice the same`, sum(a.b) === sum(b.b) && sum(a.sun) === sum(b.sun), `${ta} ms`);
+  const strips = sum(a.sun) + sum(a.lamp); a.light(); const s1 = a.sun.slice(), l1 = a.lamp.slice(); let diff = 0; for (let i = 0; i < s1.length; i++) { const X = i % (M.W + 2), Z = Math.floor(i / (M.W + 2)) % (M.W + 2); if (X && Z && X <= M.W && Z <= M.W && (b.sun[i] !== s1[i] || b.lamp[i] !== l1[i])) diff++; } ok('  light in strips equals light all at once', diff === 0, diff);
+  const B = []; for (let y = 30; y < 40; y++) for (let z = 470; z < 490; z++) for (let x = 470; x < 486; x++) B.push([x, y, z, (x + y + z) % 3 ? 0 : (x + z) % 2 ? 28 : 10]);
+  const [, tb] = time(() => b.setMany(B)), ps = b.sun.slice(), pl = b.lamp.slice(); b.light(); let bd = 0; for (let i = 0; i < ps.length; i++) { const X = i % (M.W + 2), Z = Math.floor(i / (M.W + 2)) % (M.W + 2); if (X && Z && X <= M.W && Z <= M.W && (ps[i] !== b.sun[i] || pl[i] !== b.lamp[i])) bd++; } ok('  a whole build relights the same as from scratch', bd === 0, `${bd} differ; ${tb} ms for ${B.length} blocks`);
+  const c = new World(5, 2).growAll(b.pack()); ok('  big island saves and loads', sum(c.b) === sum(b.b));
+  const n = {}; for (let i = 0; i < a.b.length; i += 5) n[a.b[i]] = (n[a.b[i]] || 0) + 1; ok('  has grass, sand, snow, water, trees, lamps', n[1] > 9000 && n[4] > 9000 && n[14] > 300 && n[13] > 9000 && n[5] > 400 && n[10] > 50, JSON.stringify(n));
+  ok('  start spot is clear grass', a.get(Math.floor(a.spawn[0]), a.spawn[1] - 1, Math.floor(a.spawn[2])) === 1, a.spawn.join()); }
+const RECIPE1 = '4b5e96b4fb', r1 = new World(42); ok('terrain recipe 1 is unchanged', sum(r1.b) === RECIPE1, sum(new World(42).b));
 console.log(bad ? 'FAILED' : 'ok'); process.exit(bad ? 1 : 0);

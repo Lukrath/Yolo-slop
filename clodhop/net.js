@@ -3,7 +3,7 @@
 // The sharing device ("host") has the last word: it passes every change back in its own order, so both islands always end up equal.
 // Messages are only block changes, positions and the time of day. There is no text, name or chat in here, on purpose.
 const Net = (() => {
-  const PROTO = 1, PRE = 'clodhop-isle-v1-', N = { role: null, state: 'off', code: '', note: '', entering: false, opts: {}, sky: null, quiet: 8 };
+  const PROTO = 2, PRE = 'clodhop-isle-v1-', N = { role: null, state: 'off', code: '', note: '', entering: false, opts: {}, sky: null, quiet: 8 };
   const rnd = n => { const a = crypto.getRandomValues(new Uint32Array(n)); return [...a]; }, newCode = () => rnd(6).map(v => v % 10).join(''), newId = () => rnd(3).map(v => v.toString(36)).join('');
   let peer = null, conn = null, ready = false, heard = 0, tries = 0, until = 0, again = 0, parts = [], met = false, held = null, mate = null, swings = 0, lib = null; const pending = new Map(), offline = new Map();
   const F = N.friend = { on: false, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, t: null, skin: 6, hold: 1, sw: 0, punch: 0, step: 0, fly: false };
@@ -46,6 +46,7 @@ const Net = (() => {
     else if (m.k === 'part' && N.role === 'guest' && typeof m.s === 'string') parts.push(m.s);
     else if (m.k === 'isle' && N.role === 'guest') arrive(m);
     else if (m.k === 'b' && ready && cell(m.i) && block(m.v)) change(m.i, m.v);
+    else if (m.k === 'm' && ready && Array.isArray(m.l) && m.l.length % 2 === 0 && m.l.length <= 1200) { const l = []; for (let j = 0; j < m.l.length; j += 2) if (cell(m.l[j]) && block(m.l[j + 1])) l.push([m.l[j], m.l[j + 1]]); many(l); }
     else if (m.k === 'p' && ready && Array.isArray(m.p) && m.p.length === 5 && m.p.every(num)) { F.t = m.p; if (!F.on) { [F.x, F.y, F.z, F.yaw, F.pitch] = m.p; F.on = true; } if (BLOCKS[m.s]) F.skin = m.s; if (BLOCKS[m.h]) F.hold = m.h; F.fly = !!m.f; if (m.w !== F.sw) { F.sw = m.w; F.punch = 1; } if (N.role === 'guest' && num(m.c)) N.sky = { clock: m.c, time: m.m }; }
     else if (m.k === 'full') { N.stop(); note('Two are already on that island.'); } else if (m.k === 'old') { N.stop(); note('The two devices have different versions. Reload the page on both.'); }
     else if (m.k === 'bye') { const was = ready; if (N.role === 'host') { conn = null; ready = false; F.on = false; N.state = 'waiting'; } else N.stop(); if (was) say('Your friend left. The island is saved here too.', 5); ui(); }
@@ -56,13 +57,20 @@ const Net = (() => {
     if (pending.has(i)) { const n = pending.get(i) - 1; if (n > 0) { pending.set(i, n); return; } pending.delete(i); }
     apply(...p, v, 'friend');
   }
+  // A batch (a build or an undo). The host applies it and answers with what is really there; the guest skips cells it is still waiting on.
+  function many(l) {
+    if (N.role === 'host') { const go = l.map(([i, v]) => { const p = unid(i); return [...p, SOLID[v] && inBody(...p) ? world.get(...p) : v]; }); applyMany(go, 'friend'); sendMany(l.map(([i]) => [i, world.get(...unid(i))])); return; }
+    const go = []; for (const [i, v] of l) { if (pending.has(i)) { const n = pending.get(i) - 1; if (n > 0) { pending.set(i, n); continue; } pending.delete(i); } go.push([...unid(i), v]); } applyMany(go, 'friend');
+  }
+  const sendMany = l => { for (let j = 0; j < l.length; j += 500) send({ k: 'm', l: l.slice(j, j + 500).flat() }); };
+  N.editMany = list => { swings++; const l = list.map(([x, y, z, v]) => [id(x, y, z), v]); if (N.live()) { if (N.role === 'guest') for (const [i] of l) pending.set(i, (pending.get(i) || 0) + 1); sendMany(l); } else if (N.state === 'lost') for (const [i, v] of l) offline.set(i, v); else if (isle.share) isle.solo = true; };
   N.edit = (x, y, z, v) => { const i = id(x, y, z); swings++; if (N.live()) { if (N.role === 'guest') pending.set(i, (pending.get(i) || 0) + 1); send({ k: 'b', i, v }); } else if (N.state === 'lost') offline.set(i, v); else if (isle.share) isle.solo = true; };
   async function arrive(m) {
-    const edits = parts.join(''); parts = []; if (m.v !== PROTO || m.recipe !== 1 || !Number.isInteger(m.seed) || typeof m.share !== 'string' || !m.p.every(num)) { N.stop(); return note('That island could not be opened.'); }
+    const edits = parts.join(''); parts = []; if (m.v !== PROTO || !RECIPES[m.recipe] || !Number.isInteger(m.seed) || typeof m.share !== 'string' || !m.p.every(num)) { N.stop(); return note('That island could not be opened.'); }
     if (N.state === 'lost' && isle.share === m.share) {                                   // back after a drop: take what changed there, then send what changed here
       for (const [i, v] of unpackEdits(edits)) if (!offline.has(i)) apply(...unid(i), v, 'catchup'); ready = true; N.state = 'live'; for (const [i, v] of offline) { pending.set(i, 1); send({ k: 'b', i, v }); } offline.clear(); isle.solo = false; G.dirty = true; say('Back together!', 3); return ui();
     }
-    held = []; N.entering = true; const d = newIsle(m.seed); Object.assign(d, { name: String(m.name).slice(0, 24), share: m.share, edits, clock: clamp(+m.clock || 0, 0, 1), p: [...m.p, P.yaw, 0], bar: G.bar, sel: G.sel, fly: false });
+    held = []; N.entering = true; const d = newIsle(m.seed, m.recipe); Object.assign(d, { name: String(m.name).slice(0, 24), share: m.share, edits, clock: clamp(+m.clock || 0, 0, 1), p: [...m.p, P.yaw, 0], bar: G.bar, sel: G.sel, fly: false });
     for (const r of meta.list) { const o = read(ISLE_KEY + r.id); if (!o || o.share !== m.share) continue; if (!o.solo) { d.id = o.id; d.bar = o.bar; } else { o.name = r.name = (o.name + ' (mine)').slice(0, 30); delete o.share; write(ISLE_KEY + o.id, o); } }   // a copy changed on its own is kept as a separate island
     $('#mate').hidden = true; await open(d); N.entering = false; if (N.role !== 'guest') { held = null; return; } isle.solo = false; save(); ready = !!conn; N.state = ready ? 'live' : 'lost'; if (!ready) until = performance.now() + 180000; const q = held; held = null; q.forEach(hear); note(''); $('#where').textContent = isle.name + '. Your friend is already there!';
   }
